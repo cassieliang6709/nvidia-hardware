@@ -8,6 +8,11 @@
 
 交互式 NVIDIA 硬件图鉴（支持中英双语切换）。零构建、零第三方依赖，用纯静态 HTML、CSS、JavaScript 与内联 SVG 呈现从 2017 年 DGX-1（V100）到 2026 年 Vera Rubin VR200 NVL72 的 15 款整机与超节点。
 
+### 在线体验
+
+- Vercel：`https://nvidia-hardware.vercel.app`（[中文](https://nvidia-hardware.vercel.app/?lang=zh) · [English](https://nvidia-hardware.vercel.app/?lang=en)）
+- GitHub Pages：`https://cassieliang6709.github.io/nvidia-hardware/`（[中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh) · [English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en)）
+
 ### 本地运行
 
 直接用浏览器打开 `index.html`，或在仓库根目录启动本地静态服务：
@@ -65,6 +70,11 @@ python3 -m http.server 8080
 ## English
 
 Interactive NVIDIA GPU & System Hardware Atlas (bilingual ZH / EN). Zero-build, zero third-party dependencies — built with pure static HTML, CSS, JavaScript, and inline SVG covering 15 NVIDIA systems and supernodes from DGX-1 (V100, 2017) to Vera Rubin VR200 NVL72 (2026).
+
+### Live Demo
+
+- Vercel: `https://nvidia-hardware.vercel.app` ([English](https://nvidia-hardware.vercel.app/?lang=en) · [中文](https://nvidia-hardware.vercel.app/?lang=zh))
+- GitHub Pages: `https://cassieliang6709.github.io/nvidia-hardware/` ([English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en) · [中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh))
 
 ### Run Locally
 
