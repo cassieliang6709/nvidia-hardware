@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try{const s=localStorage.getItem('nvidia-hardware.color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}
+  </script>
+  <meta name="description" content="交互式 NVIDIA 硬件图鉴。从 2017 年的 DGX-1（V100）到 2026 年的 Vera Rubin VR200 NVL72，分层查看整机框架、CPU 与主存、GPU 模组与 SM 微架构数据通路。">
+  <title>NVIDIA 硬件图鉴 · NVIDIA-Hardware</title>
+  <link rel="stylesheet" href="./nvidia.css">
+  <script defer src="./nvidia.js"></script>
+  <script defer src="./particles.js"></script>
+</head>
+<body>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <header id="top">
+    <svg class="brand" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="11" height="11" rx="3" fill="var(--green)"/>
+      <rect x="16" y="1" width="11" height="11" rx="3" fill="var(--purple)"/>
+      <rect x="1" y="16" width="11" height="11" rx="3" fill="var(--blue)"/>
+      <rect x="16" y="16" width="11" height="11" rx="3" fill="var(--orange)"/>
+    </svg>
+    <h1>NVIDIA 硬件图鉴</h1>
+    <span lang="en">NVIDIA-Hardware</span>
+    <div class="toolbar" role="group" aria-label="图鉴控制">
+      <button type="button" id="back-to-compare" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-7 7 7 7M3 11h17v9"/></svg>
+        返回对比
+      </button>
+      <div class="compare-control" role="group" aria-label="增删对比机">
+        <span class="compare-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h3m2 0h2M5 17.5h3m2 0h2"/><path stroke-width="2.5" d="M17 6.5h2m-2 11h2"/></svg>
+          对比机
+        </span>
+        <button type="button" id="compare-remove" title="删除最后一台对比机" aria-label="删除最后一台对比机" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+        </button>
+        <output id="compare-count" class="tabular-nums" aria-label="当前整机数">1 / 3</output>
+        <button type="button" id="compare-add" title="增加对比机" aria-label="增加对比机">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-6-6v12"/></svg>
+        </button>
+      </div>
+      <button type="button" id="catalog-open" title="型号对照" aria-label="型号对照" aria-haspopup="dialog" aria-controls="catalog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h19v17h-19zM2.5 9h19M2.5 14.5h19M10 9v11.5"/><path stroke-width="2.5" d="M5 6.3h6"/></svg>
+        <span>型号对照</span>
+      </button>
+      <button type="button" id="theme-toggle" aria-label="切换配色主题">
+        <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
+        <svg class="to-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.8 14.4A7.8 7.8 0 1 1 9.6 4.2a6.2 6.2 0 0 0 10.2 10.2Z"/></svg>
+        <span class="to-light">浅色</span>
+        <span class="to-dark">深色</span>
+      </button>
+      <button type="button" id="motion" aria-label="背景粒子" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5.5 15 5-9 8 4.5-5 8-8-3.5Zm5-9 3 12.5"/>
+          <g fill="currentColor" stroke="none"><circle cx="5.5" cy="15" r="2.6"/><circle cx="10.5" cy="6" r="2.5"/><circle cx="18.5" cy="10.5" r="2.7"/><circle cx="13.5" cy="18.5" r="2.3"/></g>
+          <path class="off" d="m2 2 20 20"/>
+        </svg>
+        <span>粒子</span>
+      </button>
+      <button type="button" id="full" title="全屏" aria-label="全屏" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="enter" d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7M3 3l6 6m6 6 6 6"/>
+          <path class="exit" d="M9 2v7H2m13-7v7h7m0 6h-7v7M2 15h7v7M3 3l6 6m6 6 6 6"/>
+        </svg>
+        <span>全屏</span>
+      </button>
+    </div>
+  </header>
+  <nav aria-label="图鉴目录">
+    <a href="#system" aria-current="location">整机框架</a>
+    <a href="#cpu">CPU 与主存</a>
+    <a href="#gpu">GPU 模组</a>
+    <a href="#core">SM 微架构</a>
+  </nav>
+  <noscript>请在浏览器中启用 JavaScript 以查看硬件结构图。</noscript>
+  <main>
+   <div class="machine" role="group">
+    <div class="row-tools">
+      <span class="row-index tabular-nums"></span>
+      <button type="button" class="isolate">单独查看</button>
+      <button type="button" class="discard" title="移除此台" aria-label="移除此台">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <section class="plate system" id="system" aria-labelledby="system-title">
+      <div class="atl-head">
+        <h2 id="system-title">整机框架</h2>
+        <div class="field"><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
+      <div class="atl-head">
+        <h2 id="cpu-title">CPU 与主存</h2>
+        <div class="field"><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate gpu" id="gpu" aria-labelledby="gpu-title">
+      <div class="atl-head">
+        <h2 id="gpu-title">GPU 模组</h2>
+        <div class="field"><span>规格示例</span><select id="gpu-model" aria-label="GPU 规格示例" data-variant></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate core" id="core" aria-labelledby="core-title">
+      <div class="atl-head">
+        <h2 id="core-title">SM 微架构<span> · 计算核与数据通路</span></h2>
+        <div class="field"><span>微架构</span>
+          <select id="core-model" aria-label="SM 微架构代际" data-core>
+            <option value="volta">Volta / Turing（V100 · T4）</option>
+            <option value="ampere">Ampere / Ada（A100 · L40S · 4090）</option>
+            <option value="hopper">Hopper（H100 · H20 · H200）</option>
+            <option value="blackwell" selected>Blackwell / Ultra（B200 · B300 · 5090）</option>
+            <option value="rubin">Rubin（R200 · VR200）</option>
+          </select>
+        </div>
+        <div class="field"><span>查阅</span>
+          <select id="core-topic" aria-label="SM 微架构查阅内容" data-topic>
+            <option value="diagram">核内结构</option>
+            <option value="paths">数据通路</option>
+            <option value="storage">存储规格</option>
+            <option value="units">计算与精度</option>
+            <option value="ascend">昇腾对照</option>
+          </select>
+        </div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <span aria-hidden="true" class="branch host-branch" title="展开主机侧，查看 CPU 与主存"></span>
+    <span aria-hidden="true" class="branch device-branch" title="展开设备侧，查看 GPU 模组"></span>
+    <span aria-hidden="true" class="branch die-branch" title="展开 SM 微架构，查看核内结构"></span>
+   </div>
+  </main>
+  <div id="picker" hidden>
+    <div class="picker-heading"></div>
+    <div id="choice-list" role="listbox" tabindex="-1"></div>
+  </div>
+  <dialog id="catalog" closedby="any" aria-labelledby="catalog-title">
+    <div class="catalog-heading">
+      <h2 id="catalog-title">NVIDIA 整机与 GPU 架构对照</h2>
+      <button id="catalog-close" type="button" aria-label="关闭型号对照" autofocus>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
+      </button>
+    </div>
+    <div class="catalog-scroll" tabindex="0" role="region" aria-label="型号对照表">
+      <table aria-labelledby="catalog-title" class="tabular-nums">
+        <thead>
+          <tr>
+            <th scope="col">整机 / 超节点</th>
+            <th scope="col">年份</th>
+            <th scope="col">主机 CPU</th>
+            <th scope="col">设备 GPU</th>
+            <th scope="col">SM 架构</th>
+            <th scope="col">机内互联（Scale-Up）</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p>年份对应图鉴收录的配置示例；Rubin 细项以官方最终白皮书为准。</p>
+  </dialog>
+  <template id="diagram">
+    <div class="atl-stage">
+      <div class="figure">
+        <svg class="atl-fig tabular-nums" role="img" aria-label="硬件结构"></svg>
+        <div class="atl-reference tabular-nums" data-reference hidden></div>
+      </div>
+      <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span></div>
+    </div>
+  </template>
+  <template id="zoom">
+    <button class="zoom" type="button" aria-expanded="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3h6v6m0-6-6 6M9 17H3v-6m0 6 6-6"/></svg>
+      <span>放大</span>
+    </button>
+  </template>
+  <footer><span>NVIDIA-Hardware</span><a href="#top">回到顶部</a></footer>
+</body>
+</html>
