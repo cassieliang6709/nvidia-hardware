@@ -1004,30 +1004,42 @@
 
       const bodyY = 3 + memH + 28;
       if (isDual) {
-        const dieSpan = (w - 24 - (compact ? 78 : 118)) / 2;
+        const tightBridge = width < 460;
+        const bridgeGap = tightBridge ? 92 : 124;
+        const dieSpan = (w - 24 - bridgeGap) / 2;
         const leftCx = left + 12 + dieSpan / 2;
         const rightCx = left + w - 12 - dieSpan / 2;
         link(leftCx, 3 + memH + 4, leftCx, bodyY - 4, true);
         link(rightCx, 3 + memH + 4, rightCx, bodyY - 4, true);
         txt(mid, 3 + memH + 14, '高带宽显存接口', 'sub');
 
-        const frameH = 266;
+        const frameH = 278;
         frame(left, bodyY, w, frameH, dev, '双 Die 统一逻辑 GPU', f.archLabel);
         const dieY = bodyY + 42;
-        tag(left + 12, dieY, dieSpan, 38, dev, 'Compute Die 0', '', 0, dieSurface);
-        tag(left + w - 12 - dieSpan, dieY, dieSpan, 38, dev, 'Compute Die 1', '', 0, dieSurface);
+        const dieH = 44;
+        const dieLabel0 = dieSpan < 116 ? 'Die 0' : 'Compute Die 0';
+        const dieLabel1 = dieSpan < 116 ? 'Die 1' : 'Compute Die 1';
+        tag(left + 12, dieY, dieSpan, dieH, dev, dieLabel0, '', 0, dieSurface);
+        tag(left + w - 12 - dieSpan, dieY, dieSpan, dieH, dev, dieLabel1, '', 0, dieSurface);
 
         // NV-HBI bridge between Compute Die 0 & Die 1
-        link(left + 12 + dieSpan + 5, dieY + 19, left + w - 12 - dieSpan - 5, dieY + 19, true, mix(cube, 84), 2);
-        txt(mid, dieY + 6, compact ? f.bridgeShort : f.bridge, 'b');
-        txt(mid, dieY + 32, '缓存一致桥接', 'sub');
+        const hasRate = f.bridge.includes('10 TB/s');
+        const arrowY = tightBridge && !hasRate ? dieY + 27 : dieY + 22;
+        link(left + 12 + dieSpan + 6, arrowY, left + w - 12 - dieSpan - 6, arrowY, true, mix(cube, 84), 2);
+        if (tightBridge) {
+          txt(mid, hasRate ? dieY + 9 : dieY + 13, f.bridgeShort, 's');
+          if (hasRate) txt(mid, dieY + 35, '10 TB/s', 'sub');
+        } else {
+          txt(mid, dieY + 9, f.bridge, 'b');
+          txt(mid, dieY + 35, '缓存一致桥接', 'sub');
+        }
 
-        tag(left + 12, dieY + 48, w - 24, 36, dev, 'L2 Cache · ' + sku.l2);
-        const smY = dieY + 94;
-        rect(left + 12, smY, w - 24, 118, mix(dev, 4), 6, mix(dev, 28));
+        tag(left + 12, dieY + 56, w - 24, 36, dev, 'L2 Cache · ' + sku.l2);
+        const smY = dieY + 102;
+        rect(left + 12, smY, w - 24, 120, mix(dev, 4), 6, mix(dev, 28));
         txt(mid, smY + 17, 'SM 计算阵列合计 · ' + sku.sm + ' SM', 'b');
-        smMarks(left + 22, smY + 30, w - 44, 62, sku.sm);
-        txt(mid, smY + 104, '蓝 CUDA Core · 橙 Tensor Core', 'sub');
+        smMarks(left + 22, smY + 30, w - 44, 64, sku.sm);
+        txt(mid, smY + 106, '蓝 CUDA Core · 橙 Tensor Core', 'sub');
 
         const ioY = bodyY + frameH + 26;
         link(mid, bodyY + frameH + 4, mid, ioY - 4, true);
@@ -1065,6 +1077,7 @@
       const w = width - 4;
       const mid = width / 2;
       const narrow = width < 520;
+      const tight = width < 480;
       const hasDist = core === 'hopper' || core === 'blackwell' || core === 'rubin';
       const hasTmem = core === 'blackwell' || core === 'rubin';
       const isAmpere = core === 'ampere';
@@ -1077,18 +1090,18 @@
       const smTop = 94;
       if (isVolta) {
         link(mid, 45, mid, smTop - 4, true, line, 1.5);
-        txt(mid + 10, 68, 'LDG / STS（经寄存器中转）', 'sub', 'start');
+        txt(mid + 10, 68, tight ? 'LDG / STS（经 RF）' : 'LDG / STS（经寄存器中转）', 'sub', 'start');
       } else if (isAmpere) {
-        const lx = mid - Math.min(100, w * .24);
-        const rx = mid + Math.min(100, w * .24);
+        const lx = tight ? 24 : mid - Math.min(100, w * .24);
+        const rx = tight ? w - 18 : mid + Math.min(100, w * .24);
         link(lx, 45, lx, smTop - 4, true, line, 1.35);
         txt(lx + 8, 68, 'LDG / STS', 'sub', 'start');
         link(rx, 45, rx, smTop - 4, false, mix(vec, 84), 2);
-        txt(rx - 8, 61, 'cp.async 异步旁路', 'b', 'end');
+        txt(rx - 8, 60, tight ? 'cp.async 旁路' : 'cp.async 异步旁路', tight ? 's' : 'b', 'end');
         txt(rx - 8, 77, '绕过 RF 直达 SMEM', 'sub', 'end');
       } else {
         // Hopper / Blackwell / Rubin: Hardware TMA box
-        const tmaW = Math.min(250, w - 40);
+        const tmaW = Math.min(244, w - 36);
         link(mid, 42, mid, 50, true, mix(dev, 80), 1.6);
         tag(mid - tmaW / 2, 50, tmaW, 34, vec, 'TMA · 硬件异步张量引擎', '', 1);
         link(mid, 85, mid, smTop - 3, true, mix(vec, 80), 1.6);
@@ -1110,7 +1123,7 @@
 
       // On-chip memory band: L1/SMEM (+ Dist SMEM on Hopper+) (+ TMEM on Blackwell/Rubin)
       if (hasTmem) {
-        const tmemW = Math.round(innerW * (narrow ? .44 : .36));
+        const tmemW = Math.round(innerW * (narrow ? .42 : .36));
         const distW = narrow ? 0 : Math.round(innerW * .22);
         const smemW = innerW - tmemW - distW - (distW ? 16 : 8);
         tag(innerX, memY, smemW, memRowH, vec, narrow ? 'L1 / SMEM' : 'L1 Cache / Shared Memory', narrow ? specData.smemShort : specData.smem);
@@ -1118,14 +1131,18 @@
           tag(innerX + smemW + 8, memY, distW, memRowH, dev, 'Dist SMEM', 'Cluster 跨 SM');
         }
         const tmemX = innerX + innerW - tmemW;
-        tag(tmemX, memY, tmemW, memRowH, cube, 'TMEM · 专用张量内存', core === 'blackwell' ? '256 KB · 释放 RF 累加' : '延续优化 · 待白皮书', 1);
+        const tmemTitle = tight ? 'TMEM' : 'TMEM · 专用张量内存';
+        let tmemDetail;
+        if (tight) tmemDetail = core === 'blackwell' ? '256 KB' : '延续优化';
+        else tmemDetail = core === 'blackwell' ? '256 KB · 释放 RF 累加' : '延续优化 · 待白皮书';
+        tag(tmemX, memY, tmemW, memRowH, cube, tmemTitle, tmemDetail, 1);
       } else if (hasDist) {
-        const distW = Math.round(innerW * .34);
+        const distW = Math.round(innerW * (tight ? .40 : .34));
         const smemW = innerW - distW - 8;
         tag(innerX, memY, smemW, memRowH, vec, narrow ? 'L1 / SMEM' : 'L1 Cache / Shared Memory', narrow ? specData.smemShort : specData.smem);
-        tag(innerX + smemW + 8, memY, distW, memRowH, dev, 'Distributed SMEM', 'Cluster 跨 SM 共享', 1);
+        tag(innerX + smemW + 8, memY, distW, memRowH, dev, tight ? 'Dist SMEM' : 'Distributed SMEM', tight ? 'Cluster 共享' : 'Cluster 跨 SM 共享', 1);
       } else {
-        tag(innerX, memY, innerW, memRowH, vec, 'L1 Cache / Shared Memory', specData.smem);
+        tag(innerX, memY, innerW, memRowH, vec, narrow ? 'L1 / Shared Memory' : 'L1 Cache / Shared Memory', narrow ? specData.smemShort : specData.smem);
       }
 
       // Arrows from on-chip memory into Sub-cores
@@ -1160,22 +1177,27 @@
         const h4 = sy + subH - pad - y4;
 
         rect(sx + pad, y1, bw, h1, mix(host, 10), 4, mix(host, 34));
-        txt(sx + subW / 2, y1 + h1 / 2, subW < 120 ? 'Warp 调度' : 'Warp 调度 + 分发', 's');
+        txt(sx + subW / 2, y1 + h1 / 2, subW < 175 ? 'Warp 调度' : 'Warp 调度 + 分发', 's');
 
         rect(sx + pad, y2, bw, h2, mix(host, 6), 4, mix(host, 28));
-        txt(sx + subW / 2, y2 + h2 / 2, subW < 120 ? 'RF · ' + specData.rfSub : 'Register File · ' + specData.rfSub, 's');
+        let rfLabel;
+        if (subW < 200) rfLabel = core === 'rubin' ? 'RF · 延续优化' : 'RF ' + specData.rfSub;
+        else rfLabel = 'Register File · ' + specData.rfSub;
+        txt(sx + subW / 2, y2 + h2 / 2, rfLabel, 's');
 
         const halfW = (bw - 4) / 2;
         rect(sx + pad, y3, halfW, h3, mix(vec, 15), 4, mix(vec, 44));
-        txt(sx + pad + halfW / 2, y3 + h3 / 2 - (h3 >= 44 ? 7 : 0), 'CUDA', 'b');
+        txt(sx + pad + halfW / 2, y3 + h3 / 2 - (h3 >= 44 ? 7 : 0), 'CUDA', tight ? 's' : 'b');
         if (h3 >= 44) txt(sx + pad + halfW / 2, y3 + h3 / 2 + 8, 'FP32', 'sub');
 
         rect(sx + pad + halfW + 4, y3, halfW, h3, mix(cube, 18), 4, mix(cube, 48));
-        txt(sx + pad + halfW + 4 + halfW / 2, y3 + h3 / 2 - (h3 >= 44 ? 7 : 0), 'Tensor', 'b');
+        txt(sx + pad + halfW + 4 + halfW / 2, y3 + h3 / 2 - (h3 >= 44 ? 7 : 0), 'Tensor', tight ? 's' : 'b');
         if (h3 >= 44) txt(sx + pad + halfW + 4 + halfW / 2, y3 + h3 / 2 + 8, specData.tensorShort.split(' ')[0], 'sub');
 
         rect(sx + pad, y4, bw, Math.max(18, h4), mix(dev, 8), 4, mix(dev, 28));
-        txt(sx + subW / 2, y4 + Math.max(18, h4) / 2, subW < 130 ? 'SFU · LD/ST' : specData.sfuNote, 'sub');
+        let sfuLabel = specData.sfuNote;
+        if (subW < 190) sfuLabel = core === 'blackwell' ? 'SFU EX2 · LD/ST' : 'SFU · LD/ST';
+        txt(sx + subW / 2, y4 + Math.max(18, h4) / 2, sfuLabel, 'sub');
       }
 
       foot = specData.foot;

@@ -741,27 +741,35 @@ body:not([data-focus]) .machine[data-reveal=enter]::before { opacity: var(--fork
   .compare-control button { width: 31px; }
 }
 @media (max-width: 760px) {
-  :is(#theme-toggle, #motion, #full) span, .compare-label svg { display: none; }
-  .toolbar > button:is(#theme-toggle, #motion, #full) { width: 36px; padding: 0; }
+  :is(#theme-toggle, #motion, #full) span, .compare-label svg { display: none !important; }
+  .toolbar > button:is(#theme-toggle, #motion, #full) { width: 38px; padding: 0; }
 }
 @media (max-width: 565px) {
   header { gap: 6px; }
   header .brand, #catalog-open span, .compare-label { display: none; }
   .compare-control { margin-right: 0; }
-  .toolbar { --key-gap: 5px; --key-height: 34px; }
-  .toolbar > button:not(#back-to-compare) { width: 32px; padding: 0; }
-  .compare-control button { width: 29px; }
-  .compare-control output { min-width: 42px; font-size: 13px; }
-  .toolbar svg { width: 16px; height: 16px; }
+  .toolbar { --key-gap: 5px; --key-height: 36px; }
+  .toolbar > button:not(#back-to-compare) { width: 36px; padding: 0; }
+  .compare-control button { width: 30px; }
+  .compare-control output { min-width: 44px; font-size: 13px; }
+  .toolbar svg { width: 17px; height: 17px; }
   header h1 { font-size: clamp(14px, 4.1vw, 17px); white-space: nowrap; }
   #back-to-compare { font-size: 12px; padding-inline: 8px; }
 }
-@media (max-width: 390px) {
+@media (max-width: 400px) {
   header h1 { font-size: 13.5px; }
-  .toolbar { --key-gap: 3px; --key-height: 31px; }
-  .toolbar > button:not(#back-to-compare) { width: 28px; }
+  .toolbar { --key-gap: 4px; --key-height: 31px; }
+  .toolbar > button:not(#back-to-compare) { width: 31px; }
+  .toolbar svg { width: 16px; height: 16px; }
   .compare-control output { min-width: 42px; font-size: 12px; }
   .compare-control button { width: 26px; }
+}
+@media (max-width: 365px) {
+  header h1 { font-size: 13px; }
+  .toolbar { --key-gap: 3px; --key-height: 30px; }
+  .toolbar > button:not(#back-to-compare) { width: 28px; }
+  .compare-control output { min-width: 38px; font-size: 12px; }
+  .compare-control button { width: 25px; }
 }
 @media (forced-colors: active) {
   .toolbar button { border-color: ButtonText; }
