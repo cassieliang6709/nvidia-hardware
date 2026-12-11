@@ -308,10 +308,22 @@
     well.active = true;
   }
 
+  function isEnglish() {
+    return document.documentElement.lang.toLowerCase().startsWith('en');
+  }
+
+  function updateToggleTitle() {
+    if (isEnglish()) {
+      toggle.title = enabled ? 'Disable background particles' : 'Enable background particles';
+    } else {
+      toggle.title = enabled ? '关闭背景粒子' : '开启背景粒子';
+    }
+  }
+
   function apply() {
     canvas.hidden = !enabled;
     toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.title = enabled ? '关闭背景粒子' : '开启背景粒子';
+    updateToggleTitle();
     if (enabled) build();
     else {
       dust.length = nodes.length = 0;
@@ -345,6 +357,10 @@
   document.documentElement.addEventListener('pointerleave', release);
   document.addEventListener('visibilitychange', sync);
   new MutationObserver(sync).observe(catalog, { attributes: true, attributeFilter: ['open'] });
+  new MutationObserver(updateToggleTitle).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['lang']
+  });
   new ResizeObserver(() => {
     if (enabled && (canvas.clientWidth !== w || canvas.clientHeight !== h)) build();
   }).observe(canvas);

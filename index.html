@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>
     try{const s=localStorage.getItem('nvidia-hardware.color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}
+    try{const q=new URLSearchParams(location.search).get('lang');let l=q?q.toLowerCase():localStorage.getItem('nvidia-hardware.lang');l=l&&l.startsWith('en')?'en':'zh';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;}catch{}
   </script>
   <meta name="description" content="交互式 NVIDIA 硬件图鉴。从 2017 年的 DGX-1（V100）到 2026 年的 Vera Rubin VR200 NVL72，分层查看整机框架、CPU 与主存、GPU 模组与 SM 微架构数据通路。">
   <title>NVIDIA 硬件图鉴 · NVIDIA-Hardware</title>
@@ -27,12 +28,12 @@
     <div class="toolbar" role="group" aria-label="图鉴控制">
       <button type="button" id="back-to-compare" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-7 7 7 7M3 11h17v9"/></svg>
-        返回对比
+        <span>返回对比</span>
       </button>
       <div class="compare-control" role="group" aria-label="增删对比机">
         <span class="compare-label">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h3m2 0h2M5 17.5h3m2 0h2"/><path stroke-width="2.5" d="M17 6.5h2m-2 11h2"/></svg>
-          对比机
+          <span>对比机</span>
         </span>
         <button type="button" id="compare-remove" title="删除最后一台对比机" aria-label="删除最后一台对比机" disabled>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
@@ -45,6 +46,9 @@
       <button type="button" id="catalog-open" title="型号对照" aria-label="型号对照" aria-haspopup="dialog" aria-controls="catalog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h19v17h-19zM2.5 9h19M2.5 14.5h19M10 9v11.5"/><path stroke-width="2.5" d="M5 6.3h6"/></svg>
         <span>型号对照</span>
+      </button>
+      <button type="button" id="lang-toggle" title="切换为英文" aria-label="切换为英文">
+        <span>EN</span>
       </button>
       <button type="button" id="theme-toggle" aria-label="切换配色主题">
         <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
