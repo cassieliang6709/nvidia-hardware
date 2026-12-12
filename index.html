@@ -11,6 +11,7 @@
   <meta name="description" content="交互式 NVIDIA 硬件图鉴。从 2017 年的 DGX-1（V100）到 2026 年的 Vera Rubin VR200 NVL72，分层查看整机框架、CPU 与主存、GPU 模组与 SM 微架构数据通路。">
   <title>NVIDIA 硬件图鉴 · NVIDIA-Hardware</title>
   <link rel="stylesheet" href="./nvidia.css">
+  <script defer src="./glossary.js"></script>
   <script defer src="./nvidia.js"></script>
   <script defer src="./particles.js"></script>
 </head>
@@ -25,6 +26,7 @@
     </svg>
     <h1>NVIDIA 硬件图鉴</h1>
     <span lang="en">NVIDIA-Hardware</span>
+    <a class="sister-atlas" href="https://tpu-hardware.vercel.app/?lang=zh" target="_blank" rel="noopener">TPU 图鉴 ↗</a>
     <div class="toolbar" role="group" aria-label="图鉴控制">
       <button type="button" id="back-to-compare" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-7 7 7 7M3 11h17v9"/></svg>
@@ -127,8 +129,10 @@
             <option value="diagram">核内结构</option>
             <option value="paths">数据通路</option>
             <option value="storage">存储规格</option>
-            <option value="units">计算与精度</option>
+            <option value="units">计算单元</option>
+            <option value="precision">精度与 NVFP4</option>
             <option value="ascend">昇腾对照</option>
+            <option value="tpu">TPU 对照</option>
           </select>
         </div>
         <span data-meta class="text-small text-muted tabular-nums"></span>
@@ -172,8 +176,9 @@
       <div class="figure">
         <svg class="atl-fig tabular-nums" role="img" aria-label="硬件结构"></svg>
         <div class="atl-reference tabular-nums" data-reference hidden></div>
+        <dl class="atl-terms" data-terms hidden></dl>
       </div>
-      <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span></div>
+      <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span><button type="button" class="terms-toggle" aria-expanded="false" data-terms-toggle hidden></button></div>
     </div>
   </template>
   <template id="zoom">
@@ -182,6 +187,6 @@
       <span>放大</span>
     </button>
   </template>
-  <footer><span>NVIDIA-Hardware</span><a href="#top">回到顶部</a></footer>
+  <footer><span>NVIDIA-Hardware</span><a class="sister-foot" href="https://tpu-hardware.vercel.app/?lang=zh" target="_blank" rel="noopener">TPU 图鉴 ↗</a><a href="#top" data-top>回到顶部</a></footer>
 </body>
 </html>

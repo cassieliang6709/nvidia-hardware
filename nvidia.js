@@ -86,8 +86,10 @@
         diagram: '核内结构',
         paths: '数据通路',
         storage: '存储规格',
-        units: '计算与精度',
-        ascend: '昇腾对照'
+        units: '计算单元',
+        precision: '精度与 NVFP4',
+        ascend: '昇腾对照',
+        tpu: 'TPU 对照'
       },
       branchHost: '展开主机侧，查看 CPU 与主存',
       branchDevice: '展开设备侧，查看 GPU 模组',
@@ -104,6 +106,8 @@
       zoomOverviewTitle: '返回总览 (Esc)',
       zoomExpandTitle: (title) => '放大' + title,
       backToTop: '回到顶部',
+      sisterAtlasText: 'TPU 图鉴 ↗',
+      sisterAtlasUrl: 'https://tpu-hardware.vercel.app/?lang=zh',
       pickerMatched: (machineName, n) => machineName + ' · 适配 ' + n + ' 项',
       pickerCustom: '混搭 ✓',
       pickerSelected: '已选 ✓',
@@ -251,12 +255,37 @@
       warpFull: 'Warp 调度 + 分发',
       rfRubinShort: 'RF · 延续优化',
       rfAccCompact: 'RF 累加',
+      termsShow: '术语',
+      termsHide: '收起术语',
       smDesc: (short, rf, smem, hasTmem) => short + ' SM 微架构：包含 4 个 Sub-core、' + rf + ' 寄存器、' + smem + ' L1/SMEM' + (hasTmem ? ' 与专用张量内存 TMEM' : '') + '。',
       // SM table headers & strings
       tblPathsHeaders: ['搬运 / 执行机制', '起点 → 终点', '作用与架构特点'],
       tblStorageHeaders: ['存储层级', '容量与组织', '说明与特性'],
       tblUnitsHeaders: ['计算单元', '组织与指令', '支持精度与能力'],
+      tblPrecisionFmtTitle: '精度格式与硬件算力原理',
+      tblPrecisionFmtHeaders: ['精度格式', '位宽与存法', '算力变化原因与精度代价'],
+      tblNvfp4Title: '为什么 RTX 4090 不支持原生 NVFP4，而 RTX 5090 支持',
+      tblNvfp4Headers: ['硬件改动', 'RTX 4090（Ada · 4 代 Tensor Core）', 'RTX 5090（Blackwell · 5 代 Tensor Core）'],
+      tblPrecisionFormula: '峰值算力 = 计算核数 × 单核每周期运算次数 × 时钟频率（一次乘加算 2 次）。1 PFLOPS = 1000 TFLOPS：端侧单芯在百 TFLOPS 级（如后摩 M50 约 100 TFLOPS bFP16 / 160 TOPS INT8，30W），机房单卡在 300–400 TFLOPS 级（如昇腾 910B，310W），宣传的 PFLOPS 机器是 8 卡服务器或数百卡集群总和。',
+      tblPrecisionFoot: '低精度提速取决于芯片流片时是否焊入对应乘法与缩放电路；缺少原生硬件时只能软件反量化，省显存但不翻倍算力。',
       tblAscendHeaders: ['NVIDIA 概念', '昇腾对应', '机制与差异'],
+      tblTpuHeaders: ['NVIDIA GPU', 'Google TPU（v4–v7）', '架构取舍与差异'],
+      tblTpuFoot: 'GPU 靠硬件 Warp 调度与多层隐式 Cache 适配通用计算；TPU 靠超大脉动阵列、无隐式 Cache 的显式 VMEM 与 XLA 静态编译换取集群能效。',
+      estTitle: (gpuName) => '显存与瓶颈估算 · ' + gpuName,
+      estModelAria: '模型参数量',
+      estPrecAria: '推理精度',
+      estWeightLabel: '模型权重显存',
+      estFitSingle: (mem) => '单卡可装（' + mem + ' GB）',
+      estFitMulti: (need, total) => '需 ' + need + ' 卡（本机 ' + total + ' 卡' + (need <= total ? '可装' : '仍不足') + '）',
+      estRidgeLabel: '算术强度拐点',
+      estRidgeNative: (prec, tf) => prec + ' 原生 ' + tf + ' TFLOPS',
+      estRidgeFallback: (prec, effPrec, tf) => '无原生 ' + prec + ' → 退回 ' + effPrec + ' (' + tf + ' TFLOPS)',
+      estRidgeTbd: '待官方白皮书公布稠密算力',
+      estDecodeLabel: 'Decode 理论上限',
+      estDecodeSub: (bw, cards) => cards > 1 ? '按 ' + cards + ' 卡总带宽 ' + bw + ' 估算（不计通信开销）' : '按单卡带宽 ' + bw + ' ÷ 权重字节数估算',
+      estPending: '待公布',
+      gpuTdpUnit: 'W',
+      gpuDenseTag: '稠密',
       tblStorageRubinFoot: 'Rubin 单 SM 内部片上 SRAM 精确字节数尚未完全公开，此处仅列出已公布架构延续方向。',
       tblStorageFoot: '所列为每 SM 标称片上容量；实际单线程块可用 SMEM 受保留与静态配置上限约束。',
       tblUnitsFoot: '具体 FP64/FP8/FP4 峰值算力因消费卡、推理卡与数据中心 SXM SKU 而异。',
@@ -317,8 +346,10 @@
         diagram: 'Block Diagram',
         paths: 'Data Paths',
         storage: 'Memory Specs',
-        units: 'Compute & Precision',
-        ascend: 'NVIDIA ↔ Ascend'
+        units: 'Compute Units',
+        precision: 'Precision & NVFP4',
+        ascend: 'NVIDIA ↔ Ascend',
+        tpu: 'NVIDIA ↔ TPU'
       },
       branchHost: 'Expand host side to inspect CPU & memory',
       branchDevice: 'Expand device side to inspect GPU module',
@@ -335,6 +366,8 @@
       zoomOverviewTitle: 'Back to overview (Esc)',
       zoomExpandTitle: (title) => 'Expand ' + title,
       backToTop: 'Back to top',
+      sisterAtlasText: 'TPU Atlas ↗',
+      sisterAtlasUrl: 'https://tpu-hardware.vercel.app/?lang=en',
       pickerMatched: (machineName, n) => machineName + ' · ' + n + ' matched',
       pickerCustom: 'Custom ✓',
       pickerSelected: 'Selected ✓',
@@ -482,12 +515,37 @@
       warpFull: 'Warp Scheduler + Dispatch',
       rfRubinShort: 'RF · TBD',
       rfAccCompact: 'RF Acc',
+      termsShow: 'Terms',
+      termsHide: 'Hide terms',
       smDesc: (short, rf, smem, hasTmem) => short + ' SM microarchitecture: 4 Sub-cores, ' + rf + ' Register File, ' + smem + ' L1/SMEM' + (hasTmem ? ', and dedicated Tensor Memory (TMEM)' : '') + '.',
       // SM table headers & strings
       tblPathsHeaders: ['Mechanism / Instruction', 'Source → Destination', 'Role & Architectural Notes'],
       tblStorageHeaders: ['Memory Tier', 'Capacity & Organization', 'Notes & Characteristics'],
       tblUnitsHeaders: ['Execution Unit', 'Organization & ISA', 'Supported Precision & Capabilities'],
+      tblPrecisionFmtTitle: 'Precision Formats & Hardware Throughput',
+      tblPrecisionFmtHeaders: ['Format', 'Bit Width & Layout', 'Why Throughput Changes & Accuracy Tradeoff'],
+      tblNvfp4Title: 'Why RTX 4090 Lacks Native NVFP4 While RTX 5090 Supports It',
+      tblNvfp4Headers: ['Silicon Change', 'RTX 4090 (Ada · 4th-Gen Tensor Core)', 'RTX 5090 (Blackwell · 5th-Gen Tensor Core)'],
+      tblPrecisionFormula: 'Peak Compute = Cores × Ops/Cycle/Core × Clock (FMA counts as 2 ops). 1 PFLOPS = 1000 TFLOPS: palm-sized edge NPUs sit around ~100 TFLOPS (~30W), single datacenter cards around 300–400+ TFLOPS (~310W), while multi-PFLOPS machines aggregate 8-GPU servers or hundred-GPU clusters.',
+      tblPrecisionFoot: 'Low-precision speedup requires dedicated multiplier and scaling silicon; without it, software dequantization saves VRAM but does not double compute throughput.',
       tblAscendHeaders: ['NVIDIA Concept', 'Huawei Ascend Equivalent', 'Mechanism & Key Differences'],
+      tblTpuHeaders: ['NVIDIA GPU', 'Google TPU (v4–v7)', 'Architectural Tradeoffs'],
+      tblTpuFoot: 'GPUs rely on hardware warp scheduling and implicit caches for generality; TPUs trade generality for giant systolic arrays, software-managed VMEM, and XLA static compilation.',
+      estTitle: (gpuName) => 'Memory & Bottleneck Estimator · ' + gpuName,
+      estModelAria: 'Model parameter count',
+      estPrecAria: 'Inference precision',
+      estWeightLabel: 'Weight Memory',
+      estFitSingle: (mem) => 'Fits 1 GPU (' + mem + ' GB)',
+      estFitMulti: (need, total) => 'Needs ' + need + ' GPUs (' + total + ' in system' + (need <= total ? ', fits' : ', short') + ')',
+      estRidgeLabel: 'Roofline Ridge Point',
+      estRidgeNative: (prec, tf) => 'Native ' + prec + ' · ' + tf + ' TFLOPS',
+      estRidgeFallback: (prec, effPrec, tf) => 'No native ' + prec + ' → fallback ' + effPrec + ' (' + tf + ' TFLOPS)',
+      estRidgeTbd: 'Dense TFLOPS pending whitepaper',
+      estDecodeLabel: 'Decode Ceiling',
+      estDecodeSub: (bw, cards) => cards > 1 ? 'Est. from ' + cards + '-GPU BW ' + bw + ' (excl. comm)' : 'Est. from ' + bw + ' BW ÷ weight bytes',
+      estPending: 'TBD',
+      gpuTdpUnit: 'W',
+      gpuDenseTag: 'Dense',
       tblStorageRubinFoot: 'Exact per-SM on-chip SRAM capacities for Rubin are not yet fully published; only officially confirmed architectural continuity is shown.',
       tblStorageFoot: 'Nominal per-SM on-chip capacity; usable Shared Memory per thread block is bounded by driver reservation and static opt-in limits.',
       tblUnitsFoot: 'Peak FP64/FP8/FP4 throughput varies across consumer, inference, and datacenter SXM SKUs.',
@@ -747,6 +805,7 @@
       sku: [
         {
           name: 'RTX 4090 · 24 GB', sm: 128, mem: '24 GB GDDR6X', bw: '1.01 TB/s',
+          memGb: 24, bwTbs: 1.01, bf16: 165, fp8: 330, fp4: null, tdp: 450,
           l2: bi('72 MB', '72 MB'),
           io: bi('PCIe 4 · 无 NVLink', 'PCIe 4 · No NVLink'),
           stacks: 0,
@@ -754,6 +813,7 @@
         },
         {
           name: 'RTX 5090 · 32 GB', sm: 170, mem: '32 GB GDDR7', bw: '1.79 TB/s',
+          memGb: 32, bwTbs: 1.79, bf16: 209.5, fp8: 838, fp4: 1676, tdp: 575,
           l2: bi('96 MB', '96 MB'),
           io: bi('PCIe 5 · 无 NVLink', 'PCIe 5 · No NVLink'),
           stacks: 0,
@@ -766,6 +826,7 @@
       sku: [
         {
           name: 'T4 · 16 GB', sm: 40, mem: '16 GB GDDR6', bw: '320 GB/s',
+          memGb: 16, bwTbs: 0.32, bf16: 65, bf16Label: 'FP16', fp8: null, fp4: null, tdp: 70,
           l2: bi('4 MB', '4 MB'),
           io: bi('PCIe 3 · 70 W 无 NVLink', 'PCIe 3 · 70 W · No NVLink'),
           stacks: 0,
@@ -773,6 +834,7 @@
         },
         {
           name: 'L4 · 24 GB', sm: 58, mem: '24 GB GDDR6', bw: '300 GB/s',
+          memGb: 24, bwTbs: 0.30, bf16: 121, fp8: 242, fp4: null, tdp: 72,
           l2: bi('48 MB', '48 MB'),
           io: bi('PCIe 4 · 72 W 无 NVLink', 'PCIe 4 · 72 W · No NVLink'),
           stacks: 0,
@@ -785,6 +847,7 @@
       sku: [
         {
           name: 'L40S PCIe · 48 GB', sm: 142, mem: '48 GB GDDR6 ECC', bw: '864 GB/s',
+          memGb: 48, bwTbs: 0.864, bf16: 366, fp8: 733, fp4: null, tdp: 350,
           l2: bi('96 MB', '96 MB'),
           io: bi('PCIe 4 · 无 NVLink', 'PCIe 4 · No NVLink'),
           stacks: 0,
@@ -797,6 +860,7 @@
       sku: [
         {
           name: 'V100 SXM2/3 · 32 GB', sm: 80, mem: '32 GB HBM2 × 4', bw: '900 GB/s',
+          memGb: 32, bwTbs: 0.90, bf16: 125, bf16Label: 'FP16', fp8: null, fp4: null, tdp: 300,
           l2: bi('6 MB', '6 MB'),
           io: bi('NVLink 2 300 GB/s · PCIe 3', 'NVLink 2 300 GB/s · PCIe 3'),
           stacks: 4,
@@ -804,6 +868,7 @@
         },
         {
           name: 'V100 PCIe · 16/32 GB', sm: 80, mem: '16/32 GB HBM2 × 4', bw: '900 GB/s',
+          memGb: 32, bwTbs: 0.90, bf16: 112, bf16Label: 'FP16', fp8: null, fp4: null, tdp: 250,
           l2: bi('6 MB', '6 MB'),
           io: bi('PCIe 3 · 无 NVLink', 'PCIe 3 · No NVLink'),
           stacks: 4,
@@ -816,6 +881,7 @@
       sku: [
         {
           name: 'A100 SXM4 · 80 GB', sm: 108, mem: '80 GB HBM2e × 5', bw: '2.04 TB/s',
+          memGb: 80, bwTbs: 2.04, bf16: 312, fp8: null, fp4: null, tdp: 400,
           l2: bi('40 MB', '40 MB'),
           io: bi('NVLink 3 600 GB/s · PCIe 4', 'NVLink 3 600 GB/s · PCIe 4'),
           stacks: 5,
@@ -823,6 +889,7 @@
         },
         {
           name: 'A100 SXM4 · 40 GB', sm: 108, mem: '40 GB HBM2e × 5', bw: '1.56 TB/s',
+          memGb: 40, bwTbs: 1.56, bf16: 312, fp8: null, fp4: null, tdp: 400,
           l2: bi('40 MB', '40 MB'),
           io: bi('NVLink 3 600 GB/s · PCIe 4', 'NVLink 3 600 GB/s · PCIe 4'),
           stacks: 5,
@@ -835,6 +902,7 @@
       sku: [
         {
           name: 'A800 SXM4 · 80 GB', sm: 108, mem: '80 GB HBM2e × 5', bw: '2.04 TB/s',
+          memGb: 80, bwTbs: 2.04, bf16: 312, fp8: null, fp4: null, tdp: 400,
           l2: bi('40 MB', '40 MB'),
           io: bi('NVLink 限速 400 GB/s · PCIe 4', 'NVLink Capped 400 GB/s · PCIe 4'),
           stacks: 5,
@@ -847,6 +915,7 @@
       sku: [
         {
           name: 'H100 SXM5 · 80 GB', sm: 132, mem: '80 GB HBM3 × 5', bw: '3.35 TB/s',
+          memGb: 80, bwTbs: 3.35, bf16: 989, fp8: 1979, fp4: null, tdp: 700,
           l2: bi('50 MB', '50 MB'),
           io: bi('NVLink 4 900 GB/s · PCIe 5', 'NVLink 4 900 GB/s · PCIe 5'),
           stacks: 5,
@@ -854,6 +923,7 @@
         },
         {
           name: 'H100 PCIe · 80 GB', sm: 114, mem: '80 GB HBM2e × 5', bw: '2.0 TB/s',
+          memGb: 80, bwTbs: 2.0, bf16: 756, fp8: 1513, fp4: null, tdp: 350,
           l2: bi('50 MB', '50 MB'),
           io: bi('PCIe 5 · 可选 NVLink 桥', 'PCIe 5 · Optional NVLink Bridge'),
           stacks: 5,
@@ -866,6 +936,7 @@
       sku: [
         {
           name: 'H800 SXM5 · 80 GB', sm: 132, mem: '80 GB HBM3 × 5', bw: '3.35 TB/s',
+          memGb: 80, bwTbs: 3.35, bf16: 989, fp8: 1979, fp4: null, tdp: 700,
           l2: bi('50 MB', '50 MB'),
           io: bi('NVLink 限速 400 GB/s · PCIe 5', 'NVLink Capped 400 GB/s · PCIe 5'),
           stacks: 5,
@@ -873,6 +944,7 @@
         },
         {
           name: 'H20 SXM5 · 96 GB', sm: 78, mem: '96 GB HBM3 × 6', bw: '4.0 TB/s',
+          memGb: 96, bwTbs: 4.0, bf16: 148, fp8: 296, fp4: null, tdp: 400,
           l2: bi('60 MB', '60 MB'),
           io: bi('保留 NVLink 4 900 GB/s · PCIe 5', 'Full NVLink 4 900 GB/s · PCIe 5'),
           stacks: 6,
@@ -885,6 +957,7 @@
       sku: [
         {
           name: 'H200 SXM · 141 GB', sm: 132, mem: '141 GB HBM3e × 6', bw: '4.8 TB/s',
+          memGb: 141, bwTbs: 4.8, bf16: 989, fp8: 1979, fp4: null, tdp: 700,
           l2: bi('50 MB', '50 MB'),
           io: bi('NVLink 4 900 GB/s · PCIe 5', 'NVLink 4 900 GB/s · PCIe 5'),
           stacks: 6,
@@ -898,6 +971,7 @@
       sku: [
         {
           name: 'B200 SXM / GB200 · 180–192 GB', sm: 148, mem: '180–192 GB HBM3e × 8', bw: '~8.0 TB/s',
+          memGb: 192, bwTbs: 8.0, bf16: 2250, fp8: 4500, fp4: 9000, tdp: 1000,
           l2: bi('统一大 L2', 'Unified Large L2'),
           io: bi('NVLink 5 1.8 TB/s · PCIe 5', 'NVLink 5 1.8 TB/s · PCIe 5'),
           stacks: 8,
@@ -911,6 +985,7 @@
       sku: [
         {
           name: 'B300 / GB300 · 288 GB', sm: 160, mem: '288 GB HBM3e × 8', bw: '~8.0 TB/s',
+          memGb: 288, bwTbs: 8.0, bf16: 2250, fp8: 4500, fp4: 14000, tdp: 1400,
           l2: bi('统一大 L2', 'Unified Large L2'),
           io: bi('NVLink 5 1.8 TB/s · PCIe 6', 'NVLink 5 1.8 TB/s · PCIe 6'),
           stacks: 8,
@@ -924,6 +999,7 @@
       sku: [
         {
           name: 'Rubin R200 / VR200 · 288 GB', sm: 224, mem: '288 GB HBM4 × 8', bw: '~22 TB/s',
+          memGb: 288, bwTbs: 22.0, bf16: null, fp8: null, fp4: null, tdp: null,
           l2: bi('集中式大 L2', 'Centralized Large L2'),
           io: bi('NVLink 6 3.6 TB/s · PCIe 6', 'NVLink 6 3.6 TB/s · PCIe 6'),
           stacks: 8,
@@ -1022,7 +1098,158 @@
     }
   };
 
-  // Ascend comparison rows for the 5th SM topic view.
+  // Precision formats and 4090 vs 5090 NVFP4 hardware differences for the SM Precision view.
+  const precisionFormats = [
+    [
+      'FP32',
+      bi('32 bit（4 字节）· 1 符号 + 8 指数 + 23 尾数', '32-bit (4 B) · 1 sign + 8 exp + 23 mantissa'),
+      bi(
+        'CUDA Core 标准单精度；乘加与指数对齐电路占硅片面积最大，显存和带宽占用最高，用作高精度累加基准',
+        'Standard CUDA Core single precision; largest multiplier/alignment area and highest memory footprint, used as high-precision accumulator baseline.'
+      )
+    ],
+    [
+      'BF16 / FP16',
+      bi('16 bit（2 字节）· BF16 保留 8 位指数 + 7 位尾数', '16-bit (2 B) · BF16 keeps 8-bit exp + 7-bit mantissa'),
+      bi(
+        '显存与带宽相对 FP32 减半；BF16 保持约 10⁻³⁸–3.4×10³⁸ 的大范围，能同时装下极小梯度和离群值，不易溢出',
+        'Halves memory and bandwidth vs. FP32; BF16 retains ~10⁻³⁸–3.4×10³⁸ dynamic range so tiny gradients and large outliers both fit without overflow.'
+      )
+    ],
+    [
+      'FP8 / INT8',
+      bi('8 bit（1 字节）· INT8 仅 256 个整数刻度（-128..127）', '8-bit (1 B) · INT8 has 256 integer levels (-128..127)'),
+      bi(
+        '乘法电路随位宽平方缩水，同面积可塞约 1.6–2× 计算单元（TFLOPS/TOPS 翻倍，如 910B 354→708、M50 100→160）；整层直接压进 256 刻度遇离群值易把小数值四舍五入成 0',
+        'Multiplier area scales roughly quadratically with bit width, fitting ~1.6–2× more units per die (e.g., 910B 354→708, M50 100→160); compressing a whole layer into 256 levels risks rounding small values to 0 when outliers appear.'
+      )
+    ],
+    [
+      'NVFP4 (E2M1 + UE4M3)',
+      bi('~4.5 bit · 每数 4 bit（±0..±6 共 16 值）+ 每 16 数配 1 个 FP8 缩放因子', '~4.5-bit · 4-bit E2M1 (16 values, ±0..±6) + 1 FP8 scale per 16 values'),
+      bi(
+        '单看 4 位动态范围过窄无法直接存权重；通过每 16 个数独立配一块缩放因子（Block Scaling），把离群值影响锁在 16 元素小块内，同时将算力推到 FP8 的 2×',
+        'Raw 4-bit range is too narrow on its own; attaching an independent FP8 scale to each 16-value micro-block isolates outliers locally while doubling throughput over FP8.'
+      )
+    ]
+  ];
+
+  const nvfp4HardwareDiff = [
+    [
+      bi('1. 4 位浮点乘法阵列', '1. Native FP4 Multiplier Array'),
+      bi(
+        '只铺了 FP16 / BF16 / FP8 / INT8 乘法电路，硅片不认识 E2M1 4 位浮点格式',
+        'Silicon implements FP16 / BF16 / FP8 / INT8 multipliers only; hardware cannot decode E2M1 directly.'
+      ),
+      bi(
+        '硅片新增原生 E2M1 解码与乘法阵列，吞吐做到 FP8 的 2 倍',
+        'Adds dedicated E2M1 decode and multiply arrays in silicon, reaching 2× FP8 throughput.'
+      )
+    ],
+    [
+      bi('2. 内建块缩放通路', '2. Fused Block-Scaling Path'),
+      bi(
+        'Tensor Core 只有 A、B 两个矩阵输入口，算完整块后再由软件乘全局缩放系数',
+        'Tensor Cores accept only A and B matrix operands; scaling is applied in software after a full tile finishes.'
+      ),
+      bi(
+        '多出缩放因子输入口与乘法器，每算完 16 个元素点积硬件直接乘 FP8 scale 并累加到 FP32，不打断流水线',
+        'Adds scale operand ports and multipliers inside the MMA pipeline: every 16-element dot product multiplies its FP8 scale on the fly into FP32 accumulation.'
+      )
+    ],
+    [
+      bi('3. 新指令与打包喂数', '3. ISA & Packed Data Path'),
+      bi(
+        '指令集只到 FP8 mma，译码器与数据通路不支持 4 位块缩放指令，驱动升级无法补出硬件',
+        'ISA tops out at FP8 MMA; instruction decoders and operand paths are fixed at tape-out and cannot be added by drivers.'
+      ),
+      bi(
+        '新增原生块缩放 FP4 矩阵乘指令，数据总线同步喂入 16 个 4 位数与 1 个 8 位 scale',
+        'Introduces native block-scaled FP4 MMA instructions and packed operand paths feeding 16×4-bit values alongside each 8-bit scale.'
+      )
+    ],
+    [
+      bi('4. 实际运行效果', '4. Runtime Behavior'),
+      bi(
+        '可把权重存成 4 位省显存，但计算前须由 CUDA Core 软件拆包反量化成 FP16 再算，算力不翻倍',
+        'Can store 4-bit weights to save VRAM and bandwidth, but CUDA Cores must software-dequantize to FP16 before Tensor Core math — zero compute doubling.'
+      ),
+      bi(
+        '存算一体原生执行：显存占用较 FP8 再减半，同时拿到原生 2× 算力吞吐',
+        'End-to-end native execution: halves weight footprint vs. FP8 while delivering native 2× compute throughput.'
+      )
+    ]
+  ];
+
+  // TPU comparison rows for the SM TPU topic view.
+  const tpuMapping = [
+    [
+      bi('SM（100+ 小核 · 4 Sub-core + Warp）', 'SM (100+ cores · 4 Sub-cores + Warps)'),
+      bi('TensorCore（1–2 超大核 · MXU + VPU）', 'TensorCore (1–2 giant cores · MXU + VPU)'),
+      bi(
+        'GPU 把芯片切碎成上百个 SM 靠 Warp 调度隐藏延迟；TPU 做成 1–2 个超大 TensorCore，省掉大量调度与分支控制硅片面积',
+        'GPUs split silicon into 100+ SMs with warp scheduling to hide latency; TPUs use 1–2 giant TensorCores to save scheduling and control area.'
+      )
+    ],
+    [
+      bi('Tensor Core（WMMA / WGMMA / tcgen05）', 'Tensor Core (WMMA / WGMMA / tcgen05)'),
+      bi('MXU 脉动阵列（128×128 → v6e/v7 256×256）', 'MXU Systolic Array (128×128 → 256×256 in v6e/v7)'),
+      bi(
+        'GPU 按小 tile 矩阵指令喂数；TPU 的脉动阵列让数据在阵列网格内节拍接力流动，大幅减少反复读写寄存器堆的能耗',
+        'GPUs execute small tile MMA instructions; TPU systolic arrays rhythmically pass data across a grid of MACs, cutting register-file traffic and energy.'
+      )
+    ],
+    [
+      bi('CUDA Core + SFU（SIMT 线程）', 'CUDA Core + SFU (SIMT threads)'),
+      bi('VPU 向量单元 + Scalar Unit', 'VPU (Vector Unit) + Scalar Unit'),
+      bi(
+        '两者都承担激活、LayerNorm、Softmax 等非矩阵算子；GPU 走 32 线程 Warp SIMT，TPU 走显式宽 SIMD 向量流水线',
+        'Both handle activations, LayerNorm, and Softmax; GPUs use 32-thread SIMT warps while TPUs use explicit wide SIMD vector pipelines.'
+      )
+    ],
+    [
+      bi('L1 / SMEM + 共享 L2（含硬件隐式 Cache）', 'L1 / SMEM + Shared L2 (implicit hardware caches)'),
+      bi('VMEM / SMEM（无硬件隐式 Cache）', 'VMEM / SMEM (no implicit hardware cache)'),
+      bi(
+        'TPU 去掉了硬件 Cache 标签与一致性电路，把片上 SRAM 全做成显式软件管理的 VMEM，由 XLA 编译器静态编排 DMA 搬运',
+        'TPUs drop hardware cache tags and coherence, exposing on-chip SRAM directly as software-managed VMEM scheduled statically by XLA DMA.'
+      )
+    ],
+    [
+      bi('由通用 SM 核函数处理稀疏/嵌入', 'Handled by general SM kernels'),
+      bi('SparseCore（专用稀疏与 Embedding 核）', 'SparseCore (dedicated sparse & embedding core)'),
+      bi(
+        'TPU v4/v5p/v6e/v7 配备独立 SparseCore，专门加速超大 Embedding 查表、推荐模型与 MoE 稀疏路由',
+        'TPU v4/v5p/v6e/v7 include dedicated SparseCores tailored for massive embedding lookups, recommenders, and MoE routing.'
+      )
+    ],
+    [
+      bi('HBM3e / GDDR7（单卡 24–288 GB）', 'HBM3e / GDDR7 (24–288 GB per GPU)'),
+      bi('HBM2e / HBM3e（v5p 95 GB · v6e 32 GB · v7 192 GB）', 'HBM2e / HBM3e (v5p 95 GB · v6e 32 GB · v7 192 GB)'),
+      bi(
+        '两者都靠堆叠 HBM 拉高显存带宽；TPU v7 Ironwood 达到 192 GiB HBM3e 与 ~7.38 TB/s 带宽，直接对标 B200 级推理',
+        'Both stack HBM for bandwidth; TPU v7 Ironwood reaches 192 GiB HBM3e at ~7.38 TB/s, matching B200-class inference.'
+      )
+    ],
+    [
+      bi('NVLink + NVSwitch（树状交换 · 72 卡域）', 'NVLink + NVSwitch (switched 72-GPU domain)'),
+      bi('ICI 直连 + OCS 光交换（2D/3D Torus · 最高 9,216 芯）', 'ICI Direct + Optical OCS (2D/3D Torus · up to 9,216 chips)'),
+      bi(
+        'NVIDIA 用高带宽电交换芯片组 72 卡全互联域；TPU 芯片经 ICI 直接连邻居形成 3D 环面，并用 OCS 光电路交换机动态绕过故障节点',
+        'NVIDIA builds 72-GPU switched domains via NVSwitch; TPUs mesh neighbors directly over ICI in a 3D Torus with optical OCS for dynamic topology & fault bypass.'
+      )
+    ],
+    [
+      bi('CUDA / PTX / CUTLASS / Triton', 'CUDA / PTX / CUTLASS / Triton'),
+      bi('XLA / JAX / Pallas（静态图全编译）', 'XLA / JAX / Pallas (ahead-of-time static compiler)'),
+      bi(
+        'GPU 生态成熟、动态图与手写 kernel 灵活；TPU 强依赖 XLA 静态图融合与显式分块，形状固定时集群利用率极高',
+        'GPUs excel at dynamic eager execution and hand-tuned kernels; TPUs rely on XLA static fusion and explicit tiling for high pod-wide utilization.'
+      )
+    ]
+  ];
+
+  // Ascend comparison rows for the SM Ascend topic view.
   const ascendMapping = [
     [
       bi('SM（流多处理器）', 'SM (Streaming Multiprocessor)'),
@@ -1147,6 +1374,16 @@
   const catalogRows = catalog.querySelector('tbody');
   let onCatalogSelect = null;
 
+  function formatGpuCompute(sku) {
+    const parts = [];
+    if (sku.bf16) parts.push((sku.bf16Label || 'BF16') + ' ' + Math.round(sku.bf16));
+    if (sku.fp8) parts.push('FP8 ' + Math.round(sku.fp8));
+    if (sku.fp4) parts.push('FP4 ' + Math.round(sku.fp4));
+    const tfStr = parts.length ? parts.join(' · ') + ' TFLOPS' : '';
+    const tdpStr = sku.tdp ? sku.tdp + ' ' + ui('gpuTdpUnit') : '';
+    return [tfStr, tdpStr].filter(Boolean).join(' · ');
+  }
+
   function coreLabelForProduct(p) {
     return p.coreCompat.map(k => coreSpecs[k].short).join(' / ');
   }
@@ -1227,6 +1464,10 @@
     const spec = get('[data-variant]');
     const coreMenu = get('[data-core]');
     const topicMenu = get('[data-topic]');
+    const terms = get('[data-terms]');
+    const termsToggle = get('[data-terms-toggle]');
+    const layerKey = ['system', 'gpu', 'core', 'cpu'][layer];
+    let termsOpen = false;
 
     let width = 0, body = '', desc = '', info = '', foot = '';
     let product = defaultProductIndex;
@@ -1234,6 +1475,144 @@
     let version = 0;
     let core = 'blackwell';
     let topic = 'diagram';
+    let estModelB = 32;
+    let estPrec = 'NVFP4';
+
+    function buildEstimator() {
+      const machineNode = root.closest('.machine');
+      const sysField = machineNode?.querySelector('[data-product]');
+      const gpuField = machineNode?.querySelector('[data-variant]');
+      const pIdx = sysField ? Number(sysField.value) : defaultProductIndex;
+      const p = products[pIdx] || products[defaultProductIndex];
+      let gFam = p.family;
+      let gVer = 0;
+      if (gpuField && gpuField.value.includes('-')) {
+        const dash = gpuField.value.lastIndexOf('-');
+        gFam = gpuField.value.slice(0, dash);
+        gVer = Number(gpuField.value.slice(dash + 1));
+      }
+      const sku = (families[gFam] && families[gFam].sku[gVer]) || families[p.family].sku[0];
+
+      const card = document.createElement('div');
+      card.className = 'est-card';
+
+      const head = document.createElement('div');
+      head.className = 'est-head';
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'ref-title';
+      titleEl.textContent = ui('estTitle')(sku.name);
+
+      const controls = document.createElement('div');
+      controls.className = 'est-controls';
+
+      const modelSel = document.createElement('select');
+      modelSel.setAttribute('aria-label', ui('estModelAria'));
+      [7, 14, 32, 70, 405, 671].forEach((b) => {
+        const opt = new Option(b + 'B', String(b));
+        if (b === estModelB) opt.selected = true;
+        modelSel.add(opt);
+      });
+
+      const precSel = document.createElement('select');
+      precSel.setAttribute('aria-label', ui('estPrecAria'));
+      ['BF16', 'FP8', 'NVFP4'].forEach((pr) => {
+        const opt = new Option(pr, pr);
+        if (pr === estPrec) opt.selected = true;
+        precSel.add(opt);
+      });
+
+      controls.append(modelSel, precSel);
+      head.append(titleEl, controls);
+
+      const grid = document.createElement('div');
+      grid.className = 'est-grid';
+
+      const updateNumbers = () => {
+        const bytesPerParam = estPrec === 'BF16' ? 2 : estPrec === 'FP8' ? 1 : 0.5625;
+        const weightGb = estModelB * bytesPerParam;
+        const weightStr = (weightGb >= 100 ? Math.round(weightGb) : weightGb.toFixed(1)) + ' GB';
+        const cardsNeeded = Math.max(1, Math.ceil(weightGb / sku.memGb));
+        const fitText = cardsNeeded === 1
+          ? ui('estFitSingle')(sku.memGb)
+          : ui('estFitMulti')(cardsNeeded, p.ngpu);
+
+        let effTf = null;
+        let ridgeSub = '';
+        let isWarn = false;
+        const baseLabel = sku.bf16Label || 'BF16';
+        if (estPrec === 'NVFP4') {
+          if (sku.fp4) {
+            effTf = sku.fp4;
+            ridgeSub = ui('estRidgeNative')('NVFP4', Math.round(effTf));
+          } else if (sku.bf16) {
+            effTf = sku.bf16;
+            ridgeSub = ui('estRidgeFallback')('NVFP4', baseLabel, Math.round(effTf));
+            isWarn = true;
+          } else {
+            ridgeSub = ui('estRidgeTbd');
+          }
+        } else if (estPrec === 'FP8') {
+          if (sku.fp8) {
+            effTf = sku.fp8;
+            ridgeSub = ui('estRidgeNative')('FP8', Math.round(effTf));
+          } else if (sku.bf16) {
+            effTf = sku.bf16;
+            ridgeSub = ui('estRidgeFallback')('FP8', baseLabel, Math.round(effTf));
+            isWarn = true;
+          } else {
+            ridgeSub = ui('estRidgeTbd');
+          }
+        } else {
+          if (sku.bf16) {
+            effTf = sku.bf16;
+            ridgeSub = ui('estRidgeNative')(baseLabel, Math.round(effTf));
+          } else {
+            ridgeSub = ui('estRidgeTbd');
+          }
+        }
+
+        const ridgeVal = effTf ? Math.round(effTf / sku.bwTbs) + ' ops/B' : ui('estPending');
+        const totalBwTbs = sku.bwTbs * cardsNeeded;
+        const bwLabel = totalBwTbs >= 1 ? totalBwTbs.toFixed(totalBwTbs >= 10 ? 1 : 2) + ' TB/s' : Math.round(totalBwTbs * 1000) + ' GB/s';
+        const decodeVal = Math.round((totalBwTbs * 1000) / weightGb) + ' tok/s';
+        const decodeSub = ui('estDecodeSub')(bwLabel, cardsNeeded);
+
+        const makeItem = (label, val, sub, warn = false) => {
+          const boxEl = document.createElement('div');
+          boxEl.className = 'est-item';
+          const l = document.createElement('div');
+          l.className = 'est-label';
+          l.textContent = label;
+          const v = document.createElement('div');
+          v.className = 'est-val';
+          v.textContent = val;
+          const s = document.createElement('div');
+          s.className = warn ? 'est-sub est-warn' : 'est-sub';
+          s.textContent = sub;
+          boxEl.append(l, v, s);
+          return boxEl;
+        };
+
+        grid.replaceChildren(
+          makeItem(ui('estWeightLabel'), weightStr, fitText, cardsNeeded > p.ngpu),
+          makeItem(ui('estRidgeLabel'), ridgeVal, ridgeSub, isWarn),
+          makeItem(ui('estDecodeLabel'), decodeVal, decodeSub, false)
+        );
+      };
+
+      modelSel.addEventListener('change', () => {
+        estModelB = Number(modelSel.value);
+        updateNumbers();
+      });
+      precSel.addEventListener('change', () => {
+        estPrec = precSel.value;
+        updateNumbers();
+      });
+
+      updateNumbers();
+      card.append(head, grid);
+      return card;
+    }
 
     function populateOptions() {
       const prevSys = sys ? sys.value : '';
@@ -1923,8 +2302,9 @@
 
       const refs = products.filter(p => p.family === family).map(p => t(p.name));
       const relPrefix = width < 410 ? ui('gpuRelatedShort') : ui('gpuRelatedFull')(family);
-      info = relPrefix + ' · ' + refs.join(ui('listSep'));
-      foot = sku.sm + ' SM · ' + sku.mem + ' · ' + sku.bw + ' · ' + t(sku.note);
+      const computeTag = formatGpuCompute(sku);
+      info = computeTag ? computeTag + ' · ' + relPrefix + ' ' + refs.join(ui('listSep')) : relPrefix + ' · ' + refs.join(ui('listSep'));
+      foot = sku.sm + ' SM · ' + sku.mem + ' · ' + sku.bw + (computeTag ? ' · ' + computeTag : '') + ' · ' + t(sku.note);
       desc = ui('gpuDesc')(sku.name, foot, t(sku.io));
       return h;
     }
@@ -2246,7 +2626,7 @@
           addRow(
             'Tensor Core',
             bi('第 3–4 代 · MMA', '3rd–4th Gen · MMA'),
-            bi('TF32、BF16、FP16、FP64、INT8、INT4，支持 2:4 结构化稀疏（Ada 补齐 FP8）', 'TF32, BF16, FP16, FP64, INT8, INT4 with 2:4 structured sparsity (Ada adds FP8).')
+            bi('TF32、BF16、FP16、FP64、INT8、INT4，支持 2:4 稀疏；Ada（4090）补齐 FP8，无原生 FP4 硬件', 'TF32, BF16, FP16, FP64, INT8, INT4 with 2:4 sparsity; Ada (4090) adds FP8 with no native FP4 silicon.')
           );
         } else if (core === 'hopper') {
           addRow(
@@ -2258,7 +2638,7 @@
           addRow(
             'Tensor Core',
             bi('第 5 代 · tcgen05（双 CTA 协作）', '5th Gen · tcgen05 (2-CTA MMA)'),
-            bi('原生 NVFP4、MXFP4、MXFP6、FP8、BF16、FP16、TF32、FP64', 'Native NVFP4, MXFP4, MXFP6, FP8, BF16, FP16, TF32, FP64.')
+            bi('原生 NVFP4（硬件内建 E2M1 + 每 16 数 FP8 块缩放）、MXFP4、MXFP6、FP8、BF16、FP16、TF32、FP64', 'Native NVFP4 (hardware E2M1 + per-16 FP8 block scaling), MXFP4, MXFP6, FP8, BF16, FP16, TF32, FP64.')
           );
         } else {
           addRow(
@@ -2280,6 +2660,53 @@
           bi('处理线程地址合并、共享内存 Bank 访问与异步搬运屏障同步', 'Handles thread address coalescing, SMEM bank access, and async transfer barrier synchronization.')
         );
         foot = ui('tblUnitsFoot');
+      } else if (topic === 'precision') {
+        const makeTable = (tblHeaders, tblRows, ariaLabel) => {
+          const tbl = document.createElement('table');
+          tbl.className = 'table table-sm';
+          tbl.setAttribute('aria-label', ariaLabel);
+          const headTr = tbl.createTHead().insertRow();
+          const bodyEl = tbl.createTBody();
+          tblHeaders.forEach((label) => {
+            const th = document.createElement('th');
+            th.scope = 'col';
+            th.textContent = label;
+            headTr.append(th);
+          });
+          for (const triple of tblRows) {
+            const tr = bodyEl.insertRow();
+            triple.forEach((cellVal) => {
+              tr.insertCell().textContent = t(cellVal);
+            });
+          }
+          return tbl;
+        };
+        const makeSection = (heading, tblHeaders, tblRows) => {
+          const sec = document.createElement('div');
+          sec.className = 'ref-section';
+          const h3 = document.createElement('h3');
+          h3.className = 'ref-title';
+          h3.textContent = heading;
+          sec.append(h3, makeTable(tblHeaders, tblRows, heading));
+          return sec;
+        };
+        const note = document.createElement('p');
+        note.className = 'ref-note';
+        note.textContent = ui('tblPrecisionFormula');
+        info = specData.short + ' · ' + topicMenu.selectedOptions[0].textContent;
+        desc = title;
+        foot = ui('tblPrecisionFoot');
+        reference.replaceChildren(
+          buildEstimator(),
+          makeSection(ui('tblPrecisionFmtTitle'), ui('tblPrecisionFmtHeaders'), precisionFormats),
+          makeSection(ui('tblNvfp4Title'), ui('tblNvfp4Headers'), nvfp4HardwareDiff),
+          note
+        );
+        return 1;
+      } else if (topic === 'tpu') {
+        labels = ui('tblTpuHeaders');
+        for (const triple of tpuMapping) addRow(triple[0], triple[1], triple[2]);
+        foot = ui('tblTpuFoot');
       } else {
         labels = ui('tblAscendHeaders');
         for (const triple of ascendMapping) addRow(triple[0], triple[1], triple[2]);
@@ -2625,8 +3052,9 @@
 
       // Bottom IO Bar
       const ioY = H - 2 - ioH;
+      const computeTag = formatGpuCompute(sku);
       link(mid, bottom + 2, mid, ioY - 2, true);
-      box(2, ioY, w, ioH, host, t(sku.io), ioH >= 38 ? t(sku.note) : '', true);
+      box(2, ioY, w, ioH, host, t(sku.io), ioH >= 38 ? (computeTag || t(sku.note)) : '', true);
     }
 
     // ==================== GRID · PLATE 4 (SM MICROARCHITECTURE) ====================
@@ -2906,8 +3334,31 @@
       svg.innerHTML = body;
       get('[data-meta]').textContent = info;
       get('[data-foot]').textContent = foot;
+      renderTerms(tableView, grid);
       if (tableView && grid && reference.offsetHeight) reference.scrollTop = 0;
     }
+
+    function renderTerms(tableView, grid) {
+      const text = tableView ? '' : svg.textContent;
+      const found = (window.NV_GLOSSARY || []).filter(item =>
+        (!item.layers || item.layers.includes(layerKey)) && item.match.test(text));
+      const pinned = root.classList.contains('expanded');
+      const show = found.length > 0 && (pinned || termsOpen);
+      termsToggle.hidden = found.length === 0 || pinned;
+      termsToggle.setAttribute('aria-expanded', String(show));
+      termsToggle.textContent = show ? ui('termsHide') : ui('termsShow') + ' ' + found.length;
+      terms.hidden = !show;
+      if (grid && show && !pinned) svg.style.display = 'none';
+      terms.innerHTML = show ? found.map(item => {
+        const name = currentLang === 'en' && item.termEn ? item.termEn : item.term;
+        return '<div><dt>' + esc(name) + '</dt><dd>' + esc(item[currentLang]) + '</dd></div>';
+      }).join('') : '';
+    }
+
+    termsToggle.addEventListener('click', () => {
+      termsOpen = !termsOpen;
+      render();
+    });
 
     function refresh() {
       if (sys) product = Number(sys.value);
@@ -3394,10 +3845,25 @@
 
   let solo = null;
 
+  function syncUrlState() {
+    if (!machines.length) return;
+    const params = new URLSearchParams(location.search);
+    const [sysF, , gpuF, coreF, topicF] = machines[0].fields;
+    params.set('m', sysF.value);
+    params.set('gpu', gpuF.value);
+    params.set('core', coreF.value);
+    params.set('topic', topicF.value);
+    if (document.body.dataset.focus) params.set('focus', document.body.dataset.focus);
+    else params.delete('focus');
+    const searchStr = params.toString();
+    history.replaceState(null, '', location.pathname + (searchStr ? '?' + searchStr : '') + location.hash);
+  }
+
   function saveAll() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(machines.map(m => m.fields.map(f => f.value))));
     } catch { /* Optional storage. */ }
+    syncUrlState();
   }
   function setIfKnown(field, value) {
     if ([...field.options].some(o => o.value === value)) field.value = value;
@@ -3450,7 +3916,9 @@
     function update(changed) {
       if (changed && changed !== system) {
         choices[fields.indexOf(changed)]();
-        views[panels.indexOf(changed.closest('.plate'))].refresh();
+        const panelIdx = panels.indexOf(changed.closest('.plate'));
+        views[panelIdx].refresh();
+        if (changed === gpu && views[3]) views[3].refresh();
       } else {
         choices.forEach(draw => draw());
         node.setAttribute('aria-label', system.selectedOptions[0].text);
@@ -3599,6 +4067,7 @@
       });
     }
     window.scrollTo(0, 0);
+    if (machines.length) syncUrlState();
   }
 
   addButton.addEventListener('click', () => {
@@ -3692,8 +4161,12 @@
     catalog.querySelector('p').textContent = ui('catalogFoot');
     renderCatalogRows();
 
-    const footerLink = document.querySelector('footer a');
+    const footerLink = document.querySelector('footer a[data-top]');
     if (footerLink) footerLink.textContent = ui('backToTop');
+    document.querySelectorAll('.sister-atlas, .sister-foot').forEach((el) => {
+      el.textContent = ui('sisterAtlasText');
+      el.href = ui('sisterAtlasUrl');
+    });
   }
 
   function setLanguage(nextLang, { persist = false, syncUrl = false } = {}) {
@@ -3740,12 +4213,27 @@
   try {
     savedMachines = JSON.parse(localStorage.getItem(storageKey));
   } catch { /* Default to GB200 NVL72. */ }
+  const bootParams = new URLSearchParams(location.search);
+  const urlM = bootParams.get('m');
+  const urlGpu = bootParams.get('gpu');
+  const urlCore = bootParams.get('core');
+  const urlTopic = bootParams.get('topic');
+  const urlFocus = bootParams.get('focus');
+  const hasUrlState = !!(urlM || urlGpu || urlCore || urlTopic);
+
   applyStaticChrome();
-  if (Array.isArray(savedMachines)) {
+  if (hasUrlState) {
+    const baseIdx = urlM !== null && /^\d+$/.test(urlM) && products[Number(urlM)] ? urlM : String(defaultProductIndex);
+    addMachine([baseIdx, baseIdx, urlGpu || '', urlCore || '', urlTopic || '']);
+  } else if (Array.isArray(savedMachines)) {
     savedMachines.filter(Array.isArray).slice(0, maxMachines).forEach(addMachine);
   }
   if (!machines.length) addMachine();
   refreshLayout();
+  if (urlFocus) {
+    const focusPanel = document.getElementById(urlFocus);
+    if (focusPanel && focusPanel.classList.contains('plate')) enlarge(focusPanel);
+  }
 
   desktop.addEventListener('change', () => enlarge(null));
   document.addEventListener('keydown', (event) => {

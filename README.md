@@ -12,6 +12,7 @@
 
 - Vercel：`https://nvidia-hardware.vercel.app`（[中文](https://nvidia-hardware.vercel.app/?lang=zh) · [English](https://nvidia-hardware.vercel.app/?lang=en)）
 - GitHub Pages：`https://cassieliang6709.github.io/nvidia-hardware/`（[中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh) · [English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en)）
+- 姐妹站（Google Cloud TPU 图鉴）：[tpu-hardware.vercel.app](https://tpu-hardware.vercel.app/?lang=zh) · [GitHub](https://github.com/cassieliang6709/tpu-hardware)
 
 ### 本地运行
 
@@ -29,8 +30,8 @@ python3 -m http.server 8080
 | --- | --- |
 | 整机框架 | Host CPU 与 Device GPU 数量、PCIe / NVLink-C2C 主机互联、机内 Scale-Up 与跨机 Scale-Out 网络、NVL72 机柜 18 计算托盘 + 9 交换托盘拓扑 |
 | CPU 与主存 | 区分双路 x86 NUMA（UPI / Infinity Fabric + DDR4/5）、单路工作站 x86（DDR5 + PCIe）、Grace / Vera Arm 一致性平台（LPDDR5X + NVLink-C2C 900 GB/s） |
-| GPU 模组 | 12 个 GPU 家族 18 款核验 SKU（含国内合规特供 A800 / H800 / H20 差异），区分单 Die 封装与双 Die 统一逻辑单卡（NV-HBI 10 TB/s 桥接） |
-| SM 微架构 | Volta / Turing、Ampere / Ada、Hopper、Blackwell / Ultra、Rubin 五代结构图，支持核内结构、数据通路、存储规格、计算与精度、昇腾对照五种视角 |
+| GPU 模组 | 12 个 GPU 家族 18 款核验 SKU（含国内合规特供 A800 / H800 / H20 差异及各精度稠密 TFLOPS / TDP），区分单 Die 封装与双 Die 统一逻辑单卡（NV-HBI 10 TB/s 桥接） |
+| SM 微架构 | Volta / Turing、Ampere / Ada、Hopper、Blackwell / Ultra、Rubin 五代结构图，支持核内结构、数据通路、存储规格、计算单元、精度与 NVFP4（含显存与瓶颈估算条）、昇腾对照、TPU 对照七种视角 |
 
 ### 收录机型（15 款）
 
@@ -54,7 +55,7 @@ python3 -m http.server 8080
 
 ### 交互功能
 
-- 中英双语切换：顶栏 `EN` / `中文` 一键切换，支持 `localStorage` 持久化与 `?lang=en` / `?lang=zh` URL 参数覆盖，切换时保留当前视图与 `#catalog` 状态。
+- 中英双语与直链分享：顶栏 `EN` / `中文` 一键切换，支持 `localStorage` 持久化；URL 参数同步记录当前机型、GPU、微架构、视角与放大态（`?lang=&m=&gpu=&core=&topic=&focus=`），刷新或分享链接直达同一画面。
 - 联动选型与自由混搭：切换整机同步更新 CPU、GPU 与 SM 视图；右侧任意下拉可单独替换组件，重新选整机恢复默认组合。
 - 并排对比：顶栏对比机加减按钮支持同时对比 1–3 台整机，每台可单独查看或单卡放大，按 `Esc` 返回。
 - 型号对照弹窗：点击顶栏「型号对照」或访问 `#catalog` 打开 15 款机型全表，点击任意一行直接切换当前整机。
@@ -75,6 +76,7 @@ Interactive NVIDIA GPU & System Hardware Atlas (bilingual ZH / EN). Zero-build, 
 
 - Vercel: `https://nvidia-hardware.vercel.app` ([English](https://nvidia-hardware.vercel.app/?lang=en) · [中文](https://nvidia-hardware.vercel.app/?lang=zh))
 - GitHub Pages: `https://cassieliang6709.github.io/nvidia-hardware/` ([English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en) · [中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh))
+- Sister Atlas (Google Cloud TPU): [tpu-hardware.vercel.app](https://tpu-hardware.vercel.app/?lang=en) · [GitHub](https://github.com/cassieliang6709/tpu-hardware)
 
 ### Run Locally
 
@@ -92,8 +94,8 @@ Visit `http://127.0.0.1:8080/?lang=en` (supports `?lang=en` or `?lang=zh`). Keep
 | --- | --- |
 | System | Host CPU & Device GPU counts, PCIe / NVLink-C2C host links, Scale-Up and Scale-Out fabrics, and NVL72 rack topology (18 Compute Trays + 9 NVLink Switch Trays) |
 | CPU & Memory | Dual-socket x86 NUMA (UPI / Infinity Fabric + DDR4/5), single-socket x86 workstations (DDR5 + PCIe), and Grace / Vera Arm coherent platforms (LPDDR5X + 900 GB/s NVLink-C2C) |
-| GPU Module | 12 GPU families and 18 verified SKUs (including export-compliant A800 / H800 / H20 differences), contrasting single-die packages with dual-die unified logical GPUs bridged via 10 TB/s NV-HBI |
-| SM Arch | Five SM generations (Volta / Turing, Ampere / Ada, Hopper, Blackwell / Ultra, Rubin) with five views: Block Diagram, Data Paths, Memory Specs, Compute & Precision, and NVIDIA ↔ Ascend mapping |
+| GPU Module | 12 GPU families and 18 verified SKUs (including export-compliant A800 / H800 / H20 differences, dense BF16/FP8/FP4 TFLOPS & TDP), contrasting single-die packages with dual-die unified logical GPUs bridged via 10 TB/s NV-HBI |
+| SM Arch | Five SM generations (Volta / Turing, Ampere / Ada, Hopper, Blackwell / Ultra, Rubin) with seven views: Block Diagram, Data Paths, Memory Specs, Compute Units, Precision & NVFP4 (with live Memory & Bottleneck Estimator), NVIDIA ↔ Ascend, and NVIDIA ↔ TPU |
 
 ### Cataloged Systems (15)
 
