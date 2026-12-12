@@ -1611,6 +1611,39 @@
 
       updateNumbers();
       card.append(head, grid);
+      const partnerCfg = window.ATLAS_PARTNERS;
+      if (partnerCfg) {
+        const pRow = document.createElement('div');
+        pRow.className = 'est-partner';
+        const noteSpan = document.createElement('span');
+        noteSpan.textContent = t(partnerCfg.estimatorNote);
+        const linksWrap = document.createElement('div');
+        linksWrap.className = 'est-partner-links';
+        if (partnerCfg.estimatorCloud?.url) {
+          const cloudA = document.createElement('a');
+          cloudA.href = partnerCfg.estimatorCloud.url;
+          cloudA.target = '_blank';
+          cloudA.rel = 'noopener sponsored';
+          cloudA.textContent = t(partnerCfg.estimatorCloud.label);
+          linksWrap.append(cloudA);
+        } else if (partnerCfg.featured?.[0]) {
+          const f0 = partnerCfg.featured[0];
+          const prodA = document.createElement('a');
+          prodA.href = f0.url;
+          prodA.target = '_blank';
+          prodA.rel = 'noopener';
+          prodA.textContent = t(f0.cta);
+          linksWrap.append(prodA);
+        }
+        if (partnerCfg.advertise?.url) {
+          const advA = document.createElement('a');
+          advA.href = partnerCfg.advertise.url;
+          advA.textContent = t(partnerCfg.advertise.label);
+          linksWrap.append(advA);
+        }
+        pRow.append(noteSpan, linksWrap);
+        card.append(pRow);
+      }
       return card;
     }
 
@@ -4166,6 +4199,37 @@
     document.querySelectorAll('.sister-atlas, .sister-foot').forEach((el) => {
       el.textContent = ui('sisterAtlasText');
       el.href = ui('sisterAtlasUrl');
+    });
+    renderPartnerBar();
+  }
+
+  function renderPartnerBar() {
+    const bar = document.getElementById('partner-bar');
+    const cfg = window.ATLAS_PARTNERS;
+    if (!bar || !cfg || !cfg.featured?.length) return;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('nvidia-hardware.partner-dismissed') === '1'; } catch {}
+    if (dismissed) { bar.hidden = true; return; }
+    const escHtml = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const item = cfg.featured[0];
+    bar.setAttribute('aria-label', currentLang === 'en' ? 'Featured & Sponsors' : '赞助与推荐');
+    bar.innerHTML =
+      '<div class="partner-inner">' +
+        '<span class="partner-badge">' + escHtml(t(item.badge)) + '</span>' +
+        '<a class="partner-main" href="' + escHtml(item.url) + '" target="_blank" rel="noopener">' +
+          '<strong>' + escHtml(t(item.title)) + '</strong>' +
+          '<span class="partner-copy">' + escHtml(t(item.copy)) + '</span>' +
+        '</a>' +
+        '<div class="partner-actions">' +
+          '<a class="partner-cta" href="' + escHtml(item.url) + '" target="_blank" rel="noopener">' + escHtml(t(item.cta)) + '</a>' +
+          (cfg.advertise?.url ? '<a class="partner-sponsor" href="' + escHtml(cfg.advertise.url) + '">' + escHtml(t(cfg.advertise.label)) + '</a>' : '') +
+          '<button type="button" class="partner-close" aria-label="' + escHtml(t(cfg.dismissLabel)) + '" title="' + escHtml(t(cfg.dismissLabel)) + '">×</button>' +
+        '</div>' +
+      '</div>';
+    bar.hidden = false;
+    bar.querySelector('.partner-close')?.addEventListener('click', () => {
+      bar.hidden = true;
+      try { sessionStorage.setItem('nvidia-hardware.partner-dismissed', '1'); } catch {}
     });
   }
 

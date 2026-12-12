@@ -22,7 +22,7 @@
 python3 -m http.server 8080
 ```
 
-访问 `http://127.0.0.1:8080`（可附带 `?lang=zh` 或 `?lang=en` 指定初始语言）。保持 `index.html`、`nvidia.css`、`nvidia.js` 与 `particles.js` 位于同一目录。
+访问 `http://127.0.0.1:8080`（可附带 `?lang=zh` 或 `?lang=en` 指定初始语言）。保持 `index.html`、`nvidia.css`、`nvidia.js`、`glossary.js`、`sponsors.js` 与 `particles.js` 位于同一目录（修改 `sponsors.js` 即可配置云算力返佣或赞助位）。
 
 ### 四层联动视图
 
