@@ -1,18 +1,27 @@
 # NVIDIA-Hardware
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+
 [中文](#中文) | [English](#english)
 
 ---
 
 ## 中文
 
-交互式 NVIDIA 硬件图鉴（支持中英双语切换）。零构建、零第三方依赖，用纯静态 HTML、CSS、JavaScript 与内联 SVG 呈现从 2017 年 DGX-1（V100）到 2026 年 Vera Rubin VR200 NVL72 的 15 款整机与超节点。
+交互式 AI 硬件图鉴（零构建纯静态 · 中英双语 · NVIDIA GPU / Google TPU / 华为昇腾三家对照）。不依赖任何前端构建工具或第三方运行时，用纯静态 HTML、CSS、JavaScript 与内联 SVG 呈现从 2017 年 DGX-1（V100）到 2026 年 Vera Rubin VR200 NVL72 的 15 款整机与超节点，并与姐妹仓 [`tpu-hardware`](https://github.com/cassieliang6709/tpu-hardware) 无缝联动。
 
 ### 在线体验
 
 - Vercel：`https://nvidia-hardware.vercel.app`（[中文](https://nvidia-hardware.vercel.app/?lang=zh) · [English](https://nvidia-hardware.vercel.app/?lang=en)）
 - GitHub Pages：`https://cassieliang6709.github.io/nvidia-hardware/`（[中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh) · [English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en)）
 - 姐妹站（Google Cloud TPU 图鉴）：[tpu-hardware.vercel.app](https://tpu-hardware.vercel.app/?lang=zh) · [GitHub](https://github.com/cassieliang6709/tpu-hardware)
+
+### 核心特性
+
+- **零构建纯静态**：无打包步骤、无外部运行时依赖，直接双击 `index.html` 或用任意静态文件服务器即可运行。
+- **中英双语与直链分享**：顶栏 `EN` / `中文` 一键切换，URL 参数同步记录当前机型、GPU、微架构、视角与放大态（`?lang=&m=&gpu=&core=&topic=&focus=`），刷新或分享链接直达同一画面。
+- **三家 AI 硬件架构对照**：SM 微架构视角内置 **NVIDIA GPU ↔ Google TPU** 与 **NVIDIA GPU ↔ 华为昇腾（Ascend）** 结构对照表，并从顶栏与页脚一键直达姐妹站 `tpu-hardware`。
+- **精度与显存瓶颈估算**：涵盖 FP32 / BF16 / FP8 / NVFP4 硬件电路差异与 7B–671B 模型显存、Ridge Point 和理论 Decode 吞吐估算。
 
 ### 本地运行
 
@@ -22,7 +31,7 @@
 python3 -m http.server 8080
 ```
 
-访问 `http://127.0.0.1:8080`（可附带 `?lang=zh` 或 `?lang=en` 指定初始语言）。保持 `index.html`、`nvidia.css`、`nvidia.js`、`glossary.js`、`sponsors.js` 与 `particles.js` 位于同一目录（修改 `sponsors.js` 即可配置云算力返佣或赞助位）。
+访问 `http://127.0.0.1:8080`（可附带 `?lang=zh` 或 `?lang=en` 指定初始语言）。保持 `index.html`、`nvidia.css`、`nvidia.js`、`glossary.js` 与 `particles.js` 位于同一目录。
 
 ### 四层联动视图
 
@@ -55,28 +64,35 @@ python3 -m http.server 8080
 
 ### 交互功能
 
-- 中英双语与直链分享：顶栏 `EN` / `中文` 一键切换，支持 `localStorage` 持久化；URL 参数同步记录当前机型、GPU、微架构、视角与放大态（`?lang=&m=&gpu=&core=&topic=&focus=`），刷新或分享链接直达同一画面。
-- 联动选型与自由混搭：切换整机同步更新 CPU、GPU 与 SM 视图；右侧任意下拉可单独替换组件，重新选整机恢复默认组合。
-- 并排对比：顶栏对比机加减按钮支持同时对比 1–3 台整机，每台可单独查看或单卡放大，按 `Esc` 返回。
-- 型号对照弹窗：点击顶栏「型号对照」或访问 `#catalog` 打开 15 款机型全表，点击任意一行直接切换当前整机。
-- 主题与动效：默认跟随系统浅色 / 深色偏好，支持顶栏一键切换；背景粒子随主题自适应并遵循系统 `prefers-reduced-motion` 设置。
+- **联动选型与自由混搭**：切换整机同步更新 CPU、GPU 与 SM 视图；右侧任意下拉可单独替换组件，重新选整机恢复默认组合。
+- **并排对比**：顶栏对比机加减按钮支持同时对比 1–3 台整机，每台可单独查看或单卡放大，按 `Esc` 返回。
+- **型号对照弹窗**：点击顶栏「型号对照」或访问 `#catalog` 打开 15 款机型全表，点击任意一行直接切换当前整机。
+- **主题与动效**：默认跟随系统浅色 / 深色偏好，支持顶栏一键切换；背景粒子随主题自适应并遵循系统 `prefers-reduced-motion` 设置。
 
-### 数据口径说明
+### 数据口径与协议
 
-- 本项目为独立技术参考图鉴，年份与配置对应各代典型出货形态。
+- 本项目为独立开源技术参考图鉴，年份与配置对应各代典型出货形态。
 - Rubin 架构尚未完全公开单 SM 内部 SRAM 精确字节数，界面中未公开细项均标注「延续 Blackwell 架构 / 精确容量待官方白皮书」，不做猜测补全。
+- 开源协议：[MIT License](./LICENSE)。
 
 ---
 
 ## English
 
-Interactive NVIDIA GPU & System Hardware Atlas (bilingual ZH / EN). Zero-build, zero third-party dependencies — built with pure static HTML, CSS, JavaScript, and inline SVG covering 15 NVIDIA systems and supernodes from DGX-1 (V100, 2017) to Vera Rubin VR200 NVL72 (2026).
+Interactive AI Hardware Atlas — zero-build pure static, bilingual ZH / EN, with side-by-side **NVIDIA GPU ↔ Google TPU ↔ Huawei Ascend** architecture mappings. Built with pure HTML, CSS, JavaScript, and inline SVG covering 15 NVIDIA systems and supernodes from DGX-1 (V100, 2017) to Vera Rubin VR200 NVL72 (2026), seamlessly linked with the sister repository [`tpu-hardware`](https://github.com/cassieliang6709/tpu-hardware).
 
 ### Live Demo
 
 - Vercel: `https://nvidia-hardware.vercel.app` ([English](https://nvidia-hardware.vercel.app/?lang=en) · [中文](https://nvidia-hardware.vercel.app/?lang=zh))
 - GitHub Pages: `https://cassieliang6709.github.io/nvidia-hardware/` ([English](https://cassieliang6709.github.io/nvidia-hardware/?lang=en) · [中文](https://cassieliang6709.github.io/nvidia-hardware/?lang=zh))
 - Sister Atlas (Google Cloud TPU): [tpu-hardware.vercel.app](https://tpu-hardware.vercel.app/?lang=en) · [GitHub](https://github.com/cassieliang6709/tpu-hardware)
+
+### Highlights
+
+- **Zero-Build Pure Static**: No bundlers, no runtime dependencies — open `index.html` directly or serve with any static HTTP server.
+- **Bilingual (ZH / EN) & Deep Links**: Instant top-bar toggle with `localStorage` persistence and URL state sync (`?lang=&m=&gpu=&core=&topic=&focus=`) for exact shareable views.
+- **Three-Way AI Hardware Comparison**: Built-in **NVIDIA GPU ↔ Google TPU** and **NVIDIA GPU ↔ Huawei Ascend** microarchitecture mappings, plus one-click navigation to the sister [`tpu-hardware`](https://github.com/cassieliang6709/tpu-hardware) atlas.
+- **Precision & Bottleneck Estimator**: Interactive 7B–671B model weight, Ridge Point, and theoretical decode throughput calculator alongside FP32 / BF16 / FP8 / NVFP4 hardware comparisons.
 
 ### Run Locally
 
@@ -86,7 +102,7 @@ Open `index.html` directly in a browser, or start a local static server from the
 python3 -m http.server 8080
 ```
 
-Visit `http://127.0.0.1:8080/?lang=en` (supports `?lang=en` or `?lang=zh`). Keep `index.html`, `nvidia.css`, `nvidia.js`, and `particles.js` in the same directory.
+Visit `http://127.0.0.1:8080/?lang=en` (supports `?lang=en` or `?lang=zh`). Keep `index.html`, `nvidia.css`, `nvidia.js`, `glossary.js`, and `particles.js` in the same directory.
 
 ### Four-Layer Linked Views
 
@@ -119,13 +135,13 @@ Visit `http://127.0.0.1:8080/?lang=en` (supports `?lang=en` or `?lang=zh`). Keep
 
 ### Interactive Features
 
-- **Bilingual Switch (ZH / EN)**: Instant top-bar toggle with `localStorage` persistence and `?lang=en` / `?lang=zh` URL override while preserving `#catalog` and active view state.
 - **Linked Selection & Mix-and-Match**: Choosing a system updates CPU, GPU, and SM views together; individual dropdowns can be freely mixed and matched.
 - **Side-by-Side Comparison**: Compare 1–3 systems simultaneously, isolate a single row, or expand any plate full-width (`Esc` to return).
 - **Catalog Modal**: Click **Catalog** or visit `#catalog` for the full 15-system comparison table; click any row to switch the active system.
 - **Theme & Ambient Particles**: Follows system light/dark preference with one-click toggle; background particles adapt to theme and respect `prefers-reduced-motion`.
 
-### Specification Notes
+### Specification Notes & License
 
-- Independent technical reference atlas; years and specifications reflect representative shipping configurations.
+- Independent open-source technical reference atlas; years and specifications reflect representative shipping configurations.
 - Unannounced per-SM on-chip SRAM byte capacities for Rubin are explicitly marked as pending the official architecture whitepaper rather than estimated.
+- Licensed under the [MIT License](./LICENSE).
