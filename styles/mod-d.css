@@ -1,0 +1,565 @@
+/* W3 Exclusive Styles: Module D (Scale-Up & MoE) & 2.5D Isometric Diagrams.
+ * Strictly scoped to .mod-scale* and .iso-* selectors; inherits nvidia.css light/dark tokens. */
+
+.mod-scale,
+.iso-widget {
+  --mod-d-danger: #c82333;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .mod-scale,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .iso-widget {
+    --mod-d-danger: #ff7080;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .mod-scale,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .iso-widget {
+  --mod-d-danger: #ff7080;
+}
+
+/* ==================== 2.5D ISOMETRIC DIAGRAM WIDGETS ==================== */
+.iso-widget {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iso-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.iso-mini-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--subtle);
+}
+.iso-mini-slider input[type="range"] {
+  width: 96px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.iso-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.iso-chip {
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--control);
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.iso-chip:hover {
+  border-color: var(--accent);
+  color: var(--foreground);
+}
+.iso-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--background));
+  border-color: var(--accent);
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.iso-stage {
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  padding: 10px 8px;
+  background: color-mix(in srgb, var(--page) 46%, var(--background));
+  overflow: hidden;
+  min-width: 0;
+}
+
+.iso-drop-shadow {
+  fill: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.iso-part {
+  transition: opacity .16s ease, filter .16s ease;
+}
+.iso-part.iso-is-dim {
+  opacity: 0.34;
+}
+.iso-part.iso-is-active {
+  opacity: 1;
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--accent) 32%, transparent));
+}
+
+.iso-inspector {
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  padding: 10px 13px;
+  background: color-mix(in srgb, var(--page) 56%, var(--background));
+  display: grid;
+  gap: 5px;
+}
+.iso-inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.iso-inspector-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+.iso-inspector-body {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--subtle);
+}
+
+.iso-fault-btn.is-fault {
+  background: var(--mod-d-danger);
+  border-color: transparent;
+  color: #ffffff;
+}
+.iso-fault-btn.is-fault:hover {
+  filter: brightness(1.07);
+  color: #ffffff;
+}
+
+.iso-axis-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--subtle);
+}
+.iso-leg-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.iso-leg-dot::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.iso-leg-x::before { background: var(--blue); }
+.iso-leg-y::before { background: var(--green); }
+.iso-leg-z::before { background: var(--purple); }
+.iso-leg-ocs::before { background: var(--orange); }
+
+.iso-official-wrap {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ==================== MODULE D: SCALE-UP & MoE ==================== */
+.mod-scale {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.mod-scale-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.mod-scale-sec-head h3 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.mod-scale-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mod-scale-iso-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mod-scale-iso-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-scale-domain-detail {
+  border: 1px solid var(--divider);
+  border-radius: 11px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--page) 38%, var(--background));
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.mod-scale-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mod-scale-detail-head h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.mod-scale-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mod-scale-detail-kpis .v2-kpi-val {
+  font-size: 0.95rem;
+}
+
+.mod-scale-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.mod-scale-dl dt {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--subtle);
+  text-transform: none;
+}
+.mod-scale-dl dd {
+  margin: 0;
+  font-size: 0.855rem;
+  line-height: 1.52;
+  color: var(--foreground);
+}
+
+.mod-scale-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.mod-scale-table-wrap tbody tr {
+  cursor: pointer;
+  transition: background-color .14s ease;
+}
+.mod-scale-table-wrap tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--background));
+}
+.mod-scale-table-wrap tbody tr.is-selected {
+  background: color-mix(in srgb, var(--accent) 14%, var(--background));
+}
+.mod-scale-table-wrap th {
+  font-size: 12px;
+  color: var(--subtle);
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}
+.mod-scale-table-wrap td {
+  border-bottom: 1px solid var(--divider);
+  font-size: 0.85rem;
+}
+.mod-scale-table-wrap tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==================== MoE SANDBOX & PP KV CANCELLATION ==================== */
+.mod-scale-rule-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mod-scale-rule {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.mod-scale-rule-in {
+  background: color-mix(in srgb, var(--green) 14%, var(--background));
+  color: var(--green);
+}
+.mod-scale-rule-out {
+  background: color-mix(in srgb, var(--orange) 14%, var(--background));
+  color: var(--orange);
+}
+
+.mod-scale-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 2px;
+}
+.mod-scale-preset-lbl {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--subtle);
+}
+
+.mod-scale-sb-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.78fr) minmax(0, 1.42fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mod-scale-controls {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 42%, var(--background));
+  min-width: 0;
+}
+.mod-scale-controls .v2-slider-top {
+  align-items: center;
+}
+.mod-scale-controls .v2-slider-top output {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mod-scale-kv-block {
+  display: grid;
+  gap: 7px;
+  padding-top: 4px;
+  border-top: 1px solid var(--divider);
+}
+.mod-scale-kv-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--subtle);
+}
+
+.mod-scale-outputs {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-scale-cancel-box {
+  border: 1px solid color-mix(in srgb, var(--orange) 42%, var(--outline));
+  border-radius: 11px;
+  padding: 12px 15px;
+  background: color-mix(in srgb, var(--orange) 6%, var(--background));
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+}
+.mod-scale-cancel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.mod-scale-cancel-note {
+  font-size: 12.5px;
+  color: var(--subtle);
+  line-height: 1.45;
+}
+
+.mod-scale-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.88rem;
+  color: var(--foreground);
+}
+.mod-scale-eq-lhs {
+  font-weight: 700;
+}
+.mod-scale-op {
+  font-weight: 700;
+  color: var(--subtle);
+}
+.mod-scale-frac {
+  display: inline-grid;
+  justify-items: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--divider);
+}
+.mod-scale-frac-w {
+  border-color: color-mix(in srgb, var(--blue) 42%, var(--divider));
+}
+.mod-scale-frac-kv {
+  border-color: color-mix(in srgb, var(--orange) 52%, var(--divider));
+}
+.mod-scale-num {
+  padding: 0 4px 3px;
+  border-bottom: 1.5px solid var(--foreground);
+  white-space: nowrap;
+}
+.mod-scale-den {
+  padding: 3px 4px 0;
+  white-space: nowrap;
+}
+
+/* Diagonal slash cancellation highlight on numerator P & denominator P */
+.mod-scale-strike {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 750;
+  color: var(--mod-d-danger);
+  background: color-mix(in srgb, var(--mod-d-danger) 12%, transparent);
+}
+.mod-scale-strike::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 2px;
+  background: var(--mod-d-danger);
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+
+.mod-scale-res-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.mod-scale-res {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.92rem;
+}
+.mod-scale-res-w { color: var(--blue); }
+.mod-scale-res-kv { color: var(--orange); }
+.mod-scale-res-ok { color: var(--green); }
+.mod-scale-res-oom { color: var(--mod-d-danger); }
+
+.mod-scale-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mod-scale-kpi-row .v2-kpi-val {
+  font-size: 1rem;
+}
+
+.mod-scale-chart-wrap {
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  padding: 10px 10px 6px;
+  background: color-mix(in srgb, var(--page) 36%, var(--background));
+  min-width: 0;
+}
+.mod-scale-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mod-scale-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mod-scale-alert {
+  border-radius: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--divider);
+  display: grid;
+  gap: 5px;
+}
+.mod-scale-alert strong {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.mod-scale-alert p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--subtle);
+}
+.mod-scale-alert.is-ok {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--divider));
+  background: color-mix(in srgb, var(--green) 7%, var(--background));
+}
+.mod-scale-alert.is-ok strong {
+  color: var(--green);
+}
+.mod-scale-alert.is-danger {
+  border-color: color-mix(in srgb, var(--mod-d-danger) 55%, var(--divider));
+  background: color-mix(in srgb, var(--mod-d-danger) 9%, var(--background));
+}
+.mod-scale-alert.is-danger strong {
+  color: var(--mod-d-danger);
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS (1440 / 1024 / 375) ==================== */
+@media (max-width: 1100px) {
+  .mod-scale-stage-grid,
+  .mod-scale-sb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-scale-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .mod-scale {
+    gap: 12px;
+  }
+  .mod-scale-detail-kpis,
+  .mod-scale-kpi-row,
+  .mod-scale-diag-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-scale-domain-detail,
+  .mod-scale-controls,
+  .mod-scale-cancel-box {
+    padding: 11px 12px;
+  }
+  .iso-stage {
+    padding: 6px 4px;
+  }
+  .mod-scale-eq {
+    font-size: 0.78rem;
+    gap: 6px 8px;
+  }
+}

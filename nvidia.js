@@ -1466,8 +1466,11 @@
     const topicMenu = get('[data-topic]');
     const terms = get('[data-terms]');
     const termsToggle = get('[data-terms-toggle]');
+    const figToggle = get('[data-fig-toggle]');
+    const officialSlot = get('[data-official-slot]');
     const layerKey = ['system', 'gpu', 'core', 'cpu'][layer];
     let termsOpen = false;
+    let activeFigId = null;
 
     let width = 0, body = '', desc = '', info = '', foot = '';
     let product = defaultProductIndex;
@@ -1704,9 +1707,18 @@
       if (style === 'sub') cls = 'atl-cap text-small';
       else if (style === 'b') cls = 'atl-em';
       else if (style === 's') cls = 'text-small';
-      body += '<text x="' + x + '" y="' + y + '" text-anchor="' + align + '" dominant-baseline="central" class="' + cls + '">' + esc(text) + '</text>';
+      body += '<text x="' + x + '" y="' + y + '" dy="0.04em" text-anchor="' + align + '" dominant-baseline="central" class="' + cls + '">' + esc(text) + '</text>';
     };
     const rule = (x1, y1, x2, y2, c = line, t = 1) => path('M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2, c, t);
+    const pill = (cx, cy, w, h, col, label, sub = '') => {
+      rect(cx - w / 2, cy - h / 2, w, h, bg, Math.min(6, h / 2), mix(col, 48), 1);
+      if (sub) {
+        txt(cx, cy - h * .20, label, 's');
+        txt(cx, cy + h * .22, sub, 'sub');
+      } else {
+        txt(cx, cy, label, 's');
+      }
+    };
 
     function link(x1, y1, x2, y2, both = false, c = line, sw = 1.35) {
       const a = Math.atan2(y2 - y1, x2 - x1);
@@ -1909,7 +1921,7 @@
         const b = y + height - 38;
         if (p.trays) {
           const gx = Math.min(156, w - 32);
-          const gy = small && isHost ? 32 : 58;
+          const gy = small && isHost ? 42 : 58;
           const ac = (a + b) / 2;
           for (let z = 2; z > 0; z--) {
             rect(mid - gx / 2 + 4 * z - 4, ac - gy / 2 - 4 * z + 4, gx, gy, mix(col, 7), 4, mix(col, 44));
@@ -2241,7 +2253,7 @@
       const bodyY = 3 + memH + 28;
       if (isDual) {
         const tightBridge = width < 460;
-        const bridgeGap = tightBridge ? 92 : 124;
+        const bridgeGap = tightBridge ? 104 : 160;
         const dieSpan = (w - 24 - bridgeGap) / 2;
         const leftCx = left + 12 + dieSpan / 2;
         const rightCx = left + w - 12 - dieSpan / 2;
@@ -2324,32 +2336,32 @@
       // Top bar: Global Memory | L2 Cache
       tag(2, 3, w, 38, dev, narrow ? ui('smTopNarrow') : ui('smTopWide')(t(specData.l2)));
 
-      // Transfer bridge band (y=41..90)
-      const smTop = 94;
+      // Transfer bridge band (y=41..104)
+      const smTop = 104;
       if (isVolta) {
-        link(mid, 45, mid, smTop - 4, true, line, 1.5);
-        txt(mid + 10, 68, tight ? ui('ldgStsTight') : ui('ldgStsWide'), 'sub', 'start');
+        link(mid, 46, mid, smTop - 6, true, line, 1.5);
+        txt(mid + 12, 74, tight ? ui('ldgStsTight') : ui('ldgStsWide'), 'sub', 'start');
       } else if (isAmpere) {
         const lx = tight ? 24 : mid - Math.min(100, w * .24);
         const rx = tight ? w - 18 : mid + Math.min(100, w * .24);
-        link(lx, 45, lx, smTop - 4, true, line, 1.35);
-        txt(lx + 8, 68, 'LDG / STS', 'sub', 'start');
-        link(rx, 45, rx, smTop - 4, false, mix(vec, 84), 2);
-        txt(rx - 8, 60, tight ? ui('cpAsyncTight') : ui('cpAsyncWide'), tight ? 's' : 'b', 'end');
-        txt(rx - 8, 77, ui('cpAsyncSub'), 'sub', 'end');
+        link(lx, 46, lx, smTop - 6, true, line, 1.35);
+        txt(lx + 10, 74, 'LDG / STS', 'sub', 'start');
+        link(rx, 46, rx, smTop - 6, false, mix(vec, 84), 2);
+        txt(rx - 10, 64, tight ? ui('cpAsyncTight') : ui('cpAsyncWide'), tight ? 's' : 'b', 'end');
+        txt(rx - 10, 82, ui('cpAsyncSub'), 'sub', 'end');
       } else {
-        // Hopper / Blackwell / Rubin: Hardware TMA box
-        const tmaW = Math.min(270, w - 32);
-        link(mid, 42, mid, 50, true, mix(dev, 80), 1.6);
-        tag(mid - tmaW / 2, 50, tmaW, 34, vec, ui('tmaOverview'), '', 1);
-        link(mid, 85, mid, smTop - 3, true, mix(vec, 80), 1.6);
+        // Hopper / Blackwell / Rubin: Hardware TMA box with generous vertical arrow clearance
+        const tmaW = Math.min(280, w - 32);
+        link(mid, 44, mid, 55, false, mix(dev, 80), 1.6);
+        tag(mid - tmaW / 2, 57, tmaW, 32, vec, ui('tmaOverview'), '', 1);
+        link(mid, 91, mid, smTop - 4, false, mix(vec, 80), 1.6);
       }
 
       // SM Main Frame
       const memRowH = hasTmem ? 66 : 56;
       const subCols = narrow ? 2 : 4;
       const subRows = narrow ? 2 : 1;
-      const subH = narrow ? 156 : 196;
+      const subH = narrow ? 174 : 196;
       const subGap = 8;
       const frameH = 42 + memRowH + 22 + subRows * subH + (subRows - 1) * subGap + 14;
 
@@ -2744,19 +2756,19 @@
 
     // ==================== GRID REFLOW HELPERS ====================
     function band(x, y, w, h, co, name, aside = '') {
-      rect(x, y, w, h, frameFill(co, 6), 7, mix(co, 36));
-      const bh = Math.min(28, Math.max(20, Math.round(h * .14)));
-      rect(x + 1, y + 1, w - 2, bh, frameFill(co, 14), 6);
-      txt(x + 9, y + bh / 2 + 1, name, 'b', 'start');
-      if (aside) txt(x + w - 9, y + bh / 2 + 1, aside, 'sub', 'end');
-      return y + bh;
+      rect(x, y, w, h, frameFill(co, 6), 8, mix(co, 36));
+      const bh = Math.min(30, Math.max(24, Math.round(h * .115)));
+      rect(x + 1, y + 1, w - 2, bh, frameFill(co, 14), 7);
+      txt(x + 10, y + 1 + bh / 2, name, 'b', 'start');
+      if (aside) txt(x + w - 10, y + 1 + bh / 2, aside, 'sub', 'end');
+      return y + bh + 1;
     }
 
     function box(x, y, w, h, co, name, detail = '', bold = false) {
-      rect(x, y, w, h, mix(co, bold ? 16 : 8), 4, mix(co, bold ? 42 : 26));
-      const showDetail = detail && h >= 32;
-      const offset = showDetail ? Math.min(10, h * .24) : 0;
-      txt(x + w / 2, y + h / 2 - offset, name, h < 24 ? 's' : 'b');
+      rect(x, y, w, h, mix(co, bold ? 16 : 8), 5, mix(co, bold ? 42 : 26));
+      const showDetail = detail && h >= 38;
+      const offset = showDetail ? Math.min(9.5, h * .22) : 0;
+      txt(x + w / 2, y + h / 2 - offset, name, h < 26 ? 's' : 'b');
       if (showDetail) txt(x + w / 2, y + h / 2 + offset, detail, 'sub');
     }
 
@@ -2844,13 +2856,16 @@
         let bottomNote;
         if (isHost) bottomNote = hostBottomNote(p, w < 245);
         else bottomNote = w < 260 ? t(p.scaleUpShort) : t(p.scaleUp);
-        txt(cx, H - 2 - Math.min(16, h * .08), bottomNote, 'sub');
+        const stripH = 22;
+        rect(x + 8, H - 2 - stripH - 6, w - 16, stripH, mix(col, 8), 4, mix(col, 22));
+        txt(cx, H - 2 - stripH / 2 - 6, bottomNote, 'sub');
       }
 
-      const yc = top + h * .56;
-      link(mid + 6, yc, mid + gap - 2, yc, true, isCoherent ? mix(dev, 80) : line, isCoherent ? 1.8 : 1.35);
-      const linkText = p.hostLink;
-      txt(mid + gap / 2 + 2, yc - 13, linkText, isCoherent ? 's' : 'sub');
+      const yc = top + h * .54;
+      const linkCol = isCoherent ? mix(dev, 80) : line;
+      link(mid + 6, yc, mid + gap - 2, yc, true, linkCol, isCoherent ? 1.8 : 1.35);
+      const pillW = Math.min(gap - 6, Math.max(54, p.hostLink.length * 7.2 + 12));
+      pill(mid + gap / 2 + 2, yc - 18, pillW, 20, isCoherent ? dev : ink, p.hostLink);
       if (width < 650) {
         const suffix = width < 360 ? '' : ' · ' + t(p.scaleOut);
         foot = p.year + ' · ' + t(p.scaleUp) + suffix;
@@ -2961,26 +2976,29 @@
         txt(lcx, cy, ui('ramMain')(p.ram), 'b');
       }
 
-      // Right target block
+      // Right target block (balanced card heights, centered vertically to avoid giant blank voids)
       const rCap = band(rx, 2, rw, H - 4, dev, isArm ? ui('gpuUnifiedHead') : ui('gpuPcieShort'), '');
-      const rSpace = Math.max(6, Math.round((H - rCap - 10) * .08));
-      const rH = (H - 4 - rCap - 3 * rSpace) / 2;
+      const rAvail = H - 4 - rCap - 16;
+      const rSpace = 10;
+      const rH = Math.min(68, Math.max(40, (rAvail - rSpace) / 2));
+      const rStart = rCap + Math.max(10, (H - 4 - rCap - (2 * rH + rSpace)) / 2);
       box(
-        rx + pad, rCap + rSpace, rw - 2 * pad, rH, dev,
+        rx + pad, rStart, rw - 2 * pad, rH, dev,
         isArm ? ui('hwCoherent') : ui('pcie1to4'),
         isArm ? ui('hwCoherentSubGrid') : ui('discreteVram'),
         isArm
       );
       box(
-        rx + pad, rCap + 2 * rSpace + rH, rw - 2 * pad, rH, dev,
+        rx + pad, rStart + rH + rSpace, rw - 2 * pad, rH, dev,
         isArm ? ui('directLpddrGrid') : ui('explicitDma'),
         isArm ? ui('directLpddrGridSub') : ui('pcieBwBound')
       );
 
       const ly = H * .48;
-      link(2 + lw + 5, ly, rx - 5, ly, true, isArm ? mix(dev, 80) : line, isArm ? 2 : 1.35);
-      txt(2 + lw + gap / 2, ly - 13, isArm ? 'NVLink-C2C' : 'PCIe 4/5', isArm ? 's' : 'sub');
-      if (isArm) txt(2 + lw + gap / 2, ly + 13, '900 GB/s', 'sub');
+      link(2 + lw + 6, ly, rx - 6, ly, true, isArm ? mix(dev, 80) : line, isArm ? 2 : 1.35);
+      const linkPillW = Math.min(gap - 8, isArm ? 86 : 62);
+      pill(2 + lw + gap / 2, ly - 20, linkPillW, 20, isArm ? dev : ink, isArm ? 'NVLink-C2C' : 'PCIe 4/5');
+      if (isArm) txt(2 + lw + gap / 2, ly + 16, '900 GB/s', 'sub');
     }
 
     // ==================== GRID · PLATE 3 (GPU MODULE) ====================
@@ -2992,11 +3010,11 @@
       const w = width - 4;
       const mid = width / 2;
 
-      const mh = Math.min(54, Math.max(30, Math.round(H * .17)));
-      const arrowGap = Math.min(24, Math.max(14, Math.round(H * .075)));
+      const mh = Math.min(52, Math.max(40, Math.round(H * .155)));
+      const arrowGap = Math.min(24, Math.max(18, Math.round(H * .065)));
       const ay = 2 + mh + arrowGap;
-      const ioH = Math.min(44, Math.max(26, Math.round(H * .14)));
-      const ioGap = Math.min(20, Math.max(12, Math.round(H * .06)));
+      const ioH = Math.min(46, Math.max(38, Math.round(H * .14)));
+      const ioGap = Math.min(22, Math.max(18, Math.round(H * .06)));
       const bottom = H - 2 - ioH - ioGap;
       const h = bottom - ay;
 
@@ -3006,54 +3024,55 @@
         const pitch = Math.min(28, (w * .44) / stacks);
         const iconCenter = 2 + w * .26;
         for (let k = 0; k < stacks; k++) {
-          hbm(iconCenter + (k - (stacks - 1) / 2) * pitch, 2 + mh / 2, dev, Math.min(.78, pitch / 36));
+          hbm(iconCenter + (k - (stacks - 1) / 2) * pitch, 2 + mh / 2, dev, Math.min(.76, pitch / 36));
         }
-        txt(2 + w * .70, 2 + mh / 2 - (mh >= 40 ? 8 : 0), sku.mem, 'b');
-        if (mh >= 40) txt(2 + w * .70, 2 + mh / 2 + 10, sku.bw, 'sub');
+        txt(2 + w * .70, 2 + mh / 2 - 9, sku.mem, 'b');
+        txt(2 + w * .70, 2 + mh / 2 + 9, sku.bw, 'sub');
       } else {
-        txt(mid, 2 + mh / 2 - (mh >= 40 ? 8 : 0), sku.mem, 'b');
-        if (mh >= 40) txt(mid, 2 + mh / 2 + 10, ui('bwPrefix')(sku.bw), 'sub');
+        txt(mid, 2 + mh / 2 - 9, sku.mem, 'b');
+        txt(mid, 2 + mh / 2 + 9, ui('bwPrefix')(sku.bw), 'sub');
       }
 
-      link(mid, 2 + mh + 2, mid, ay - 2, true);
+      link(mid, 2 + mh + 5, mid, ay - 5, true);
       const gpuTitle = isDual ? ui('dualDieShort') : ui('singleDieShort')(family);
       const cap = band(2, ay, w, h, dev, gpuTitle, w < 260 ? '' : t(f.archLabel));
-      const pad = 8;
+      const pad = 10;
       const bw = w - 2 * pad;
-      const space = Math.min(8, Math.max(4, h * .035));
+      const space = Math.min(10, Math.max(7, Math.round(h * .038)));
       let curY = cap + space;
 
       if (isDual) {
-        const dieH = Math.min(34, Math.max(24, h * .19));
-        const bridgeGap = w < 360 ? 74 : 118;
+        const dieH = Math.min(44, Math.max(34, Math.round(h * .21)));
+        const bridgeGap = w < 360 ? 84 : 124;
         const dw = (bw - bridgeGap) / 2;
-        box(2 + pad, curY, dw, dieH, dev, dw < 110 ? 'Die 0' : 'Compute Die 0');
-        box(2 + pad + dw + bridgeGap, curY, dw, dieH, dev, dw < 110 ? 'Die 1' : 'Compute Die 1');
-        link(2 + pad + dw + 4, curY + dieH * .68, 2 + pad + dw + bridgeGap - 4, curY + dieH * .68, true, mix(cube, 84), 1.8);
-        txt(mid, curY + dieH * .26, w < 360 ? f.bridgeShort : f.bridge, 's');
+        box(2 + pad, curY, dw, dieH, dev, dw < 112 ? 'Die 0' : 'Compute Die 0');
+        box(2 + pad + dw + bridgeGap, curY, dw, dieH, dev, dw < 112 ? 'Die 1' : 'Compute Die 1');
+        // Cleanly separate NV-HBI label (upper third) from bidirectional bridge arrow (lower third)
+        txt(mid, curY + Math.max(10, dieH * .28), w < 360 ? f.bridgeShort : f.bridge, 's');
+        link(2 + pad + dw + 6, curY + dieH * .72, 2 + pad + dw + bridgeGap - 6, curY + dieH * .72, true, mix(cube, 84), 1.8);
         curY += dieH + space;
       }
 
-      const l2H = Math.min(32, Math.max(20, (bottom - curY) * .25));
+      const l2H = Math.min(34, Math.max(28, Math.round((bottom - curY) * .25)));
       box(2 + pad, curY, bw, l2H, dev, 'L2 Cache · ' + t(sku.l2));
       curY += l2H + space;
 
-      const smH = bottom - space - curY;
-      rect(2 + pad, curY, bw, smH, mix(dev, 4), 5, mix(dev, 28));
-      const showLegend = smH >= 72;
-      const titleY = curY + Math.min(13, smH * .18);
+      const smH = Math.max(54, bottom - space - curY);
+      rect(2 + pad, curY, bw, smH, mix(dev, 4), 6, mix(dev, 28));
+      const showLegend = smH >= 80;
+      const titleY = curY + 15;
       txt(mid, titleY, ui('smArrayGrid')(sku.sm), 'b');
-      if (smH >= 46) {
+      if (smH >= 48) {
         const marksTop = titleY + 13;
-        const marksBottom = showLegend ? curY + smH - 20 : curY + smH - 5;
-        smMarks(2 + pad + 8, marksTop, bw - 16, Math.max(12, marksBottom - marksTop), sku.sm);
+        const marksBottom = showLegend ? curY + smH - 22 : curY + smH - 7;
+        smMarks(2 + pad + 10, marksTop, bw - 20, Math.max(14, marksBottom - marksTop), sku.sm);
       }
-      if (showLegend) txt(mid, curY + smH - 9, w < 360 ? ui('smLegendShort') : ui('smLegend'), 'sub');
+      if (showLegend) txt(mid, curY + smH - 11, w < 360 ? ui('smLegendShort') : ui('smLegend'), 'sub');
 
       // Bottom IO Bar
       const ioY = H - 2 - ioH;
       const computeTag = formatGpuCompute(sku);
-      link(mid, bottom + 2, mid, ioY - 2, true);
+      link(mid, bottom + 5, mid, ioY - 5, true);
       box(2, ioY, w, ioH, host, t(sku.io), ioH >= 38 ? (computeTag || t(sku.note)) : '', true);
     }
 
@@ -3067,57 +3086,59 @@
       const hasDist = core === 'hopper' || hasTmem;
       const isAmpere = core === 'ampere';
 
-      const gmH = Math.min(30, Math.max(20, Math.round(H * .115)));
-      const transH = Math.min(32, Math.max(22, Math.round(H * .125)));
+      const gmH = Math.min(32, Math.max(26, Math.round(H * .10)));
+      const transH = (core === 'volta' || isAmpere) ? Math.min(36, Math.max(28, Math.round(H * .11))) : Math.min(54, Math.max(46, Math.round(H * .165)));
       const smTop = 2 + gmH + transH;
       const smH = H - smTop - 2;
 
       box(2, 2, w, gmH, dev, slim ? ui('smTopGridSlim') : ui('smTopGridWide'));
 
-      // Transfer row between Global/L2 and SM
+      // Transfer row between Global/L2 and SM (with real arrow clearance, zero 3px smudges)
       const transMid = 2 + gmH + transH / 2;
       if (core === 'volta') {
-        link(mid, 2 + gmH + 2, mid, smTop - 2, true, line, 1.4);
-        txt(mid + 8, transMid, ui('ldgStsTight'), 'sub', 'start');
+        link(mid, 2 + gmH + 5, mid, smTop - 5, true, line, 1.4);
+        txt(mid + 10, transMid, ui('ldgStsTight'), 'sub', 'start');
       } else if (isAmpere) {
         const lx = mid - w * .22;
         const rx = mid + w * .22;
-        link(lx, 2 + gmH + 2, lx, smTop - 2, true, line, 1.3);
-        txt(lx + 6, transMid, 'LDG/STS', 'sub', 'start');
-        link(rx, 2 + gmH + 2, rx, smTop - 2, false, mix(vec, 84), 1.8);
-        txt(rx - 6, transMid, ui('cpAsyncTight'), 'b', 'end');
+        link(lx, 2 + gmH + 5, lx, smTop - 5, true, line, 1.3);
+        txt(lx + 8, transMid, 'LDG/STS', 'sub', 'start');
+        link(rx, 2 + gmH + 5, rx, smTop - 5, false, mix(vec, 84), 1.8);
+        txt(rx - 8, transMid, ui('cpAsyncTight'), 'b', 'end');
       } else {
-        const tw = Math.min(210, w * .54);
-        link(mid, 2 + gmH + 1, mid, 2 + gmH + 4, true, mix(vec, 80));
-        box(mid - tw / 2, 2 + gmH + 4, tw, transH - 8, vec, slim ? ui('tmaGridSlim') : ui('tmaGridWide'), '', true);
-        link(mid, smTop - 4, mid, smTop - 1, true, mix(vec, 80));
+        const tw = Math.min(220, w * .56);
+        const tmaH = Math.min(26, Math.max(22, transH - 22));
+        const tmaY = 2 + gmH + Math.round((transH - tmaH) / 2);
+        link(mid, 2 + gmH + 3, mid, tmaY - 2, false, mix(vec, 80), 1.5);
+        box(mid - tw / 2, tmaY, tw, tmaH, vec, slim ? ui('tmaGridSlim') : ui('tmaGridWide'), '', true);
+        link(mid, tmaY + tmaH + 2, mid, smTop - 3, false, mix(vec, 80), 1.5);
       }
 
       const cap = band(2, smTop, w, smH, dev, slim ? ui('smFrameShort') : ui('smFrameTitle'), slim ? '' : specData.short);
-      const pad = slim ? 5 : 8;
+      const pad = slim ? 6 : 9;
       const iw = w - 2 * pad;
       const ix = 2 + pad;
-      const space = Math.max(4, Math.min(8, smH * .03));
+      const space = Math.max(6, Math.min(10, Math.round(smH * .032)));
       const memY = cap + space;
-      const memH = Math.min(46, Math.max(26, Math.round((H - 2 - memY) * .24)));
+      const memH = Math.min(48, Math.max(38, Math.round((H - 2 - memY) * .22)));
 
       if (hasTmem) {
         const tmemW = Math.round(iw * .38);
         const distW = slim ? 0 : Math.round(iw * .20);
-        const smemW = iw - tmemW - distW - (distW ? 10 : 5);
+        const smemW = iw - tmemW - distW - (distW ? 12 : 6);
         box(ix, memY, smemW, memH, vec, 'L1 / SMEM', t(specData.smemShort));
-        if (distW) box(ix + smemW + 5, memY, distW, memH, dev, 'Dist', 'Cluster');
+        if (distW) box(ix + smemW + 6, memY, distW, memH, dev, 'Dist', 'Cluster');
         box(ix + iw - tmemW, memY, tmemW, memH, cube, 'TMEM', t(specData.tmemShort), true);
       } else if (hasDist) {
         const distW = Math.round(iw * .34);
-        const smemW = iw - distW - 5;
+        const smemW = iw - distW - 6;
         box(ix, memY, smemW, memH, vec, 'L1 / SMEM', t(specData.smemShort));
-        box(ix + smemW + 5, memY, distW, memH, dev, distW < 130 ? 'Dist SMEM' : 'Distributed SMEM', 'Cluster', true);
+        box(ix + smemW + 6, memY, distW, memH, dev, distW < 130 ? 'Dist SMEM' : 'Distributed SMEM', 'Cluster', true);
       } else {
         box(ix, memY, iw, memH, vec, iw < 220 ? 'L1 / SMEM' : 'L1 Cache / Shared Memory', t(specData.smemShort));
       }
 
-      const subTop = memY + memH + Math.min(14, Math.max(8, space * 1.6));
+      const subTop = memY + memH + 18;
       const subH = H - 2 - pad - subTop;
       const gap = slim ? 4 : 6;
       const sw = (iw - 3 * gap) / 4;
@@ -3126,7 +3147,7 @@
         const sx = ix + i * (sw + gap);
         const scx = sx + sw / 2;
         const isTmemCol = hasTmem && i === 3;
-        link(scx, memY + memH + 2, scx, subTop - 2, true, isTmemCol ? mix(cube, 82) : line);
+        link(scx, memY + memH + 4, scx, subTop - 4, true, isTmemCol ? mix(cube, 82) : line);
 
         rect(sx, subTop, sw, subH, mix(ink, 3), 5, mix(dev, 36));
         const headH = Math.min(18, Math.max(14, subH * .16));
@@ -3314,14 +3335,14 @@
       if (grid && !tableView && lastWidth && lastHeight) {
         body = '';
         const compact = lastHeight < [144, 159, 194, 138][layer] && document.body.hasAttribute('data-many') && !document.body.hasAttribute('data-focus');
-        const minH = [154, 174, 210, 150][layer];
-        const fit = compact ? Math.max(1, 280 / lastWidth, 44 / lastHeight) : Math.max(1, 284 / lastWidth, minH / lastHeight);
+        const minH = [220, 310, 320, 224][layer];
+        const fit = compact ? Math.max(1, 280 / lastWidth, 44 / lastHeight) : Math.max(1, 310 / lastWidth, minH / lastHeight);
         width = Math.round(lastWidth * fit);
         h = Math.round(lastHeight * fit);
-        let maxFont = 16;
-        if (width < 400) maxFont = 12;
-        else if (width < 530) maxFont = 13;
-        const type = Math.min(maxFont, Math.max(12, Math.round(h / (layer === 2 || layer === 1 ? 22 : 15))));
+        let maxFont = 15;
+        if (width < 420) maxFont = 12;
+        else if (width < 560) maxFont = 13;
+        const type = Math.min(maxFont, Math.max(11.5, Math.round(h / (layer === 2 || layer === 1 ? 24 : 17))));
         svg.style.setProperty('--diagram-type', type + 'px');
         svg.style.setProperty('--diagram-small', Math.max(10.5, type - 1.5) + 'px');
         if (compact) compactDiagram(h);
@@ -3335,7 +3356,41 @@
       get('[data-meta]').textContent = info;
       get('[data-foot]').textContent = foot;
       renderTerms(tableView, grid);
+      renderOfficialFigure();
       if (tableView && grid && reference.offsetHeight) reference.scrollTop = 0;
+    }
+
+    function renderOfficialFigure() {
+      const A = window.NVAtlas;
+      if (!A?.figureForAtlas || !figToggle || !officialSlot) return;
+      const figId = A.figureForAtlas({
+        layer: layerKey,
+        product: products[product],
+        family,
+        core,
+        topic
+      });
+      activeFigId = figId;
+      const hasFig = Boolean(figId && A.getFigure?.(figId));
+      const pinned = root.classList.contains('expanded');
+      figToggle.hidden = !hasFig || pinned;
+      if (hasFig) {
+        figToggle.textContent = currentLang === 'en' ? 'Official Fig' : '官方原图';
+        figToggle.title = currentLang === 'en' ? 'Open official vendor architecture diagram' : '查看官方高清架构原图';
+      }
+      const showInline = hasFig && pinned && (layerKey === 'gpu' || layerKey === 'core' || layerKey === 'system');
+      officialSlot.hidden = !showInline;
+      if (showInline) {
+        officialSlot.replaceChildren(A.ui.officialFigure(figId, { showCallouts: true, showSource: true }));
+      } else {
+        officialSlot.replaceChildren();
+      }
+    }
+
+    if (figToggle) {
+      figToggle.addEventListener('click', () => {
+        if (activeFigId) window.NVAtlas?.ui?.openLightbox?.(activeFigId);
+      });
     }
 
     function renderTerms(tableView, grid) {
@@ -3847,6 +3902,7 @@
 
   function syncUrlState() {
     if (!machines.length) return;
+    if (window.NVAtlas && !window.NVAtlas._isClassicActive()) return;
     const params = new URLSearchParams(location.search);
     const [sysF, , gpuF, coreF, topicF] = machines[0].fields;
     params.set('m', sysF.value);
@@ -4103,7 +4159,7 @@
   }
 
   const langBtn = document.getElementById('lang-toggle');
-  const anchors = [...document.querySelectorAll('nav a')];
+  const anchors = [...document.querySelectorAll('nav#atlas-nav a')];
 
   function applyStaticChrome() {
     document.documentElement.lang = ui('htmlLang');
@@ -4143,7 +4199,7 @@
 
     updateFullscreenLabel();
 
-    const navEl = document.querySelector('nav');
+    const navEl = document.querySelector('nav#atlas-nav');
     navEl.setAttribute('aria-label', ui('navLabel'));
     const navTexts = ui('navItems');
     anchors.forEach((a, i) => {
@@ -4176,7 +4232,7 @@
     }
     if (syncUrl) {
       const params = new URLSearchParams(location.search);
-      if (params.has('lang')) {
+      if (params.has('lang') || (window.NVAtlas && !window.NVAtlas._isClassicActive())) {
         params.set('lang', currentLang);
         const searchStr = params.toString();
         history.replaceState(null, '', location.pathname + (searchStr ? '?' + searchStr : '') + location.hash);
@@ -4197,6 +4253,7 @@
         }
       });
     });
+    window.NVAtlas?._onClassicLangChange?.(currentLang);
   }
 
   langBtn.addEventListener('click', () => {
@@ -4272,4 +4329,42 @@
   addEventListener('scroll', markSection, { passive: true });
   addEventListener('resize', markSection);
   markSection();
+
+  window.NVAtlas?._bindClassicAtlas?.({
+    getLang: () => currentLang,
+    setLang: (lang, opts) => setLanguage(lang, opts),
+    getHardwareData: () => ({ products, families, coreSpecs }),
+    clearFocus: () => {
+      if (document.body.dataset.focus) enlarge(null);
+    },
+    onShow: () => {
+      machines.forEach((m) => m.views.forEach((v) => v.refresh()));
+      markSection();
+    },
+    applyAtlasParams: ({ m, gpu, core, topic, focus } = {}) => {
+      const target = solo || machines[0];
+      if (!target) return;
+      const [sysF, , gpuF, coreF, topicF] = target.fields;
+      if (m !== undefined && m !== null && products[Number(m)]) {
+        sysF.value = String(m);
+        sysF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (gpu) {
+        setIfKnown(gpuF, String(gpu));
+        gpuF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (core) {
+        setIfKnown(coreF, String(core));
+        coreF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (topic) {
+        setIfKnown(topicF, String(topic));
+        topicF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (focus) {
+        const panel = document.getElementById(String(focus));
+        if (panel && panel.classList.contains('plate')) enlarge(panel);
+      }
+    }
+  });
 })();
