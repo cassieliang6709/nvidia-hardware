@@ -1,1 +1,853 @@
-/* W1 Exclusive Styles: Module A (Evolution) & Module B (Precision & NVFP4). */
+/* W1 Exclusive Styles: Module A (.mod-evo) & Module B (.mod-prec).
+ * Strictly scoped to .mod-evo and .mod-prec; inherits light/dark tokens from nvidia.css & v2-shell.css. */
+
+/* ==================== MODULE A: 6-GEN EVOLUTION (.mod-evo) ==================== */
+.mod-evo {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.mod-evo .v2-badge,
+.mod-prec .v2-badge {
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}
+
+.mod-evo-stepper {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.mod-evo-stepper::-webkit-scrollbar { display: none; }
+
+.mod-evo-step {
+  flex: 1 0 132px;
+  min-width: 128px;
+  scroll-snap-align: start;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--outline);
+  background: var(--control);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .12s;
+}
+.mod-evo-step:hover {
+  border-color: var(--accent);
+}
+.mod-evo-step[aria-selected="true"] {
+  border-color: var(--nv-green);
+  background: color-mix(in srgb, var(--nv-green) 12%, var(--background));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-green) 40%, transparent);
+}
+.mod-evo-step.is-roadmap[aria-selected="true"] {
+  border-color: var(--purple);
+  background: color-mix(in srgb, var(--purple) 12%, var(--background));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--purple) 40%, transparent);
+}
+.mod-evo-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--subtle);
+}
+.mod-evo-step-sm {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.mod-evo-step-name {
+  font-size: .98rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.mod-evo-step-tag {
+  font-size: 11.5px;
+  color: var(--subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-evo-step-arrow {
+  flex: none;
+  align-self: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  user-select: none;
+}
+
+.mod-evo-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mod-evo-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.mod-evo-main,
+.mod-evo-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-evo-act {
+  position: relative;
+}
+.mod-evo-act-bottleneck {
+  border-top: 3px solid var(--orange);
+}
+.mod-evo-act-breakthrough {
+  border-top: 3px solid var(--green);
+}
+.mod-evo-act-code {
+  border-top: 3px solid var(--blue);
+}
+
+.mod-evo-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: .92rem;
+  line-height: 1.58;
+  color: var(--foreground);
+}
+
+.mod-evo-bt-grid {
+  display: grid;
+  gap: 10px;
+}
+.mod-evo-bt-item {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 52%, var(--background));
+  display: grid;
+  gap: 5px;
+}
+.mod-evo-bt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: .92rem;
+}
+.mod-evo-bt-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--green) 14%, var(--background));
+  color: var(--green);
+}
+.mod-evo-bt-item p,
+.mod-evo-impact-text {
+  margin: 0;
+  font-size: .89rem;
+  line-height: 1.55;
+  color: var(--subtle);
+}
+
+/* SXM vs PCIe Chasm Bars */
+.mod-evo-chasm-bars {
+  display: grid;
+  gap: 10px;
+}
+.mod-evo-bar-row {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 45%, var(--background));
+  display: grid;
+  gap: 6px;
+}
+.mod-evo-bar-row.is-selected {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--divider));
+  background: color-mix(in srgb, var(--accent) 7%, var(--background));
+}
+.mod-evo-bar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .86rem;
+}
+.mod-evo-bar-meta span {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-weight: 650;
+  color: var(--foreground);
+}
+.mod-evo-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--divider) 75%, transparent);
+  overflow: hidden;
+}
+.mod-evo-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .25s ease;
+}
+.mod-evo-fill-sxm { background: var(--green); }
+.mod-evo-fill-pcie { background: var(--orange); }
+.mod-evo-bar-sub {
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.45;
+}
+
+/* Trend SVG */
+.mod-evo-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mod-evo-grid {
+  stroke: var(--divider);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+.mod-evo-active-col {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.mod-evo-axis-title {
+  font-size: 11px;
+  font-weight: 650;
+}
+.mod-evo-axis-lbl {
+  font-size: 10.5px;
+  fill: var(--muted-foreground);
+}
+.mod-evo-lbl-green { fill: var(--green); }
+.mod-evo-lbl-blue { fill: var(--blue); }
+.mod-evo-lbl-purple { fill: var(--purple); }
+.mod-evo-line {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mod-evo-line-green { stroke: var(--green); }
+.mod-evo-line-blue { stroke: var(--blue); }
+.mod-evo-line-dash { stroke-dasharray: 5 4; opacity: .82; }
+.mod-evo-dot-green { fill: var(--green); stroke: var(--background); stroke-width: 1.6; }
+.mod-evo-dot-blue { fill: var(--blue); stroke: var(--background); stroke-width: 1.6; }
+.mod-evo-dot-hollow { fill: var(--background); stroke-width: 2.2; }
+.mod-evo-dot-hollow.mod-evo-dot-green { stroke: var(--green); }
+.mod-evo-dot-hollow.mod-evo-dot-blue { stroke: var(--blue); }
+.mod-evo-chasm-line { stroke: var(--orange); stroke-width: 1.4; stroke-dasharray: 2 2; }
+.mod-evo-dot-pcie { fill: var(--background); stroke: var(--orange); stroke-width: 2; }
+.mod-evo-pcie-ref { stroke: var(--orange); stroke-width: 1.3; stroke-dasharray: 4 3; }
+.mod-evo-pcie-lbl { fill: var(--orange); font-size: 10px; font-weight: 650; }
+.mod-evo-val-lbl { font-size: 10.5px; font-weight: 700; }
+.mod-evo-x-lbl { font-size: 11px; font-weight: 600; fill: var(--subtle); }
+.mod-evo-x-lbl.is-active { fill: var(--foreground); font-weight: 750; }
+.mod-evo-x-sub { font-size: 9.5px; fill: var(--muted-foreground); }
+.mod-evo-hit { cursor: pointer; }
+.mod-evo-hit:focus-visible { outline: none; }
+.mod-evo-bar {
+  fill: color-mix(in srgb, var(--purple) 45%, var(--background));
+  stroke: var(--purple);
+  stroke-width: 1.2;
+}
+.mod-evo-bar.is-active {
+  fill: var(--purple);
+}
+.mod-evo-bar.is-roadmap {
+  stroke-dasharray: 4 2;
+}
+
+/* Official Architecture Figure Slot & Spec Reference Fallback */
+.mod-evo-official-slot {
+  min-width: 0;
+}
+.mod-evo-official-body {
+  display: grid;
+  gap: 10px;
+}
+.mod-evo-official-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.mod-evo-official-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 48%, var(--background));
+  font-size: .85rem;
+  line-height: 1.48;
+}
+.mod-evo-official-row dt {
+  font-weight: 650;
+  color: var(--subtle);
+}
+.mod-evo-official-row dd {
+  margin: 0;
+  color: var(--foreground);
+}
+.mod-evo-official-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mod-evo-fig-slot-id {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.mod-evo-nav-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ==================== MODULE B: PRECISION & NVFP4 (.mod-prec) ==================== */
+.mod-prec {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-prec-seg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+.mod-prec-seg-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mod-prec .seg-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.mod-prec .seg-sign {
+  background: color-mix(in srgb, var(--subtle) 22%, var(--background));
+  border-color: var(--subtle);
+  color: var(--foreground);
+}
+.mod-prec .seg-exp {
+  background: color-mix(in srgb, var(--blue) 22%, var(--background));
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.mod-prec .seg-mant {
+  background: color-mix(in srgb, var(--orange) 22%, var(--background));
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.mod-prec .seg-bscale {
+  background: color-mix(in srgb, var(--green) 22%, var(--background));
+  border-color: var(--green);
+  color: var(--green);
+}
+.mod-prec .seg-tscale {
+  background: color-mix(in srgb, var(--purple) 22%, var(--background));
+  border-color: var(--purple);
+  color: var(--purple);
+}
+.mod-prec .seg-dot.seg-sign { background: var(--subtle); }
+.mod-prec .seg-dot.seg-exp { background: var(--blue); }
+.mod-prec .seg-dot.seg-mant { background: var(--orange); }
+.mod-prec .seg-dot.seg-bscale { background: var(--green); }
+.mod-prec .seg-dot.seg-tscale { background: var(--purple); }
+
+/* 8-Format Aligned Bit Strip List */
+.mod-prec-strip-list {
+  display: grid;
+  gap: 6px;
+}
+.mod-prec-strip-row {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) 82px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: var(--control);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.mod-prec-strip-row:hover {
+  border-color: var(--accent);
+}
+.mod-prec-strip-row[aria-selected="true"] {
+  border-color: var(--nv-green);
+  background: color-mix(in srgb, var(--nv-green) 10%, var(--background));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-green) 35%, transparent);
+}
+.mod-prec-row-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .88rem;
+}
+.mod-prec-row-name span {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--subtle);
+}
+.mod-prec-row-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+.mod-prec .seg-blk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mod-prec-row-save {
+  text-align: right;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--green);
+}
+
+/* Zoomed Segment Inspector */
+.mod-prec-inspector {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--divider);
+}
+.mod-prec-bit-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mod-prec-seg-btn {
+  display: grid;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--divider);
+  cursor: pointer;
+  text-align: left;
+  transition: transform .12s, box-shadow .15s;
+}
+.mod-prec-seg-btn.is-active {
+  box-shadow: 0 0 0 2px currentColor;
+}
+.mod-prec-seg-lbl {
+  font-size: 12px;
+  font-weight: 700;
+}
+.mod-prec-pips {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mod-prec .bit-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .72;
+  display: inline-block;
+}
+.mod-prec .bit-more {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 2px;
+}
+.mod-prec-seg-explain {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--page) 60%, var(--background));
+  border: 1px solid var(--divider);
+  font-size: .9rem;
+  line-height: 1.55;
+  color: var(--foreground);
+}
+.mod-prec-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Live Quantization Error Simulator */
+.mod-prec-val-controls {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+.mod-prec-num-input {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--subtle);
+  font-weight: 550;
+}
+.mod-prec-num-input input {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--outline);
+  background: var(--control);
+  color: var(--foreground);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.mod-prec-sim-table-wrap table {
+  min-width: 580px;
+}
+.mod-prec-sim-table-wrap th,
+.mod-prec-sim-table-wrap td,
+.mod-prec-sim-table-wrap .v2-badge {
+  white-space: nowrap;
+}
+.mod-prec-sim-table-wrap tr.is-active-fmt {
+  background: color-mix(in srgb, var(--nv-green) 9%, var(--background));
+}
+.mod-prec-sim-table-wrap code {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+}
+.mod-prec-bits-col {
+  color: var(--subtle);
+}
+
+/* NVFP4 vs MXFP4 Sandbox */
+.mod-prec-cmp-head-ctrls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mod-prec-sandbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.mod-prec-sandbox-grid.mode-mxfp4,
+.mod-prec-sandbox-grid.mode-nvfp4 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mod-prec-sb-panel {
+  padding: 12px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 46%, var(--background));
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mod-prec-sb-mx {
+  border-color: color-mix(in srgb, var(--orange) 38%, var(--divider));
+}
+.mod-prec-sb-nv {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--divider));
+}
+.mod-prec-sb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mod-prec-sb-head strong {
+  display: block;
+  font-size: .95rem;
+}
+.mod-prec-sb-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--subtle);
+  margin-top: 2px;
+}
+.mod-prec-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mod-prec-blk-bg { opacity: .55; }
+.mod-prec-blk-mx { fill: color-mix(in srgb, var(--orange) 10%, var(--background)); }
+.mod-prec-blk-0 { fill: color-mix(in srgb, var(--green) 11%, var(--background)); }
+.mod-prec-blk-1 { fill: color-mix(in srgb, var(--blue) 11%, var(--background)); }
+.mod-prec-blk-split { stroke: var(--green); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mod-prec-blk-lbl { font-size: 10.5px; font-weight: 700; }
+.mod-prec-lbl-orange { fill: var(--orange); }
+.mod-prec-lbl-green { fill: var(--green); }
+.mod-prec-lbl-blue { fill: var(--blue); }
+.mod-prec-zero-line { stroke: var(--outline); stroke-width: 1.1; }
+.mod-prec-axis-lbl { font-size: 9.5px; fill: var(--muted-foreground); }
+.mod-prec-bar-orig {
+  fill: color-mix(in srgb, var(--subtle) 22%, transparent);
+  stroke: var(--subtle);
+  stroke-width: .7;
+}
+.mod-prec-bar-orig.is-outlier {
+  stroke: var(--orange);
+  stroke-width: 1.1;
+}
+.mod-prec-bar-mx { fill: var(--orange); opacity: .88; }
+.mod-prec-bar-nv { fill: var(--green); opacity: .9; }
+.mod-prec-dot-crushed { fill: #d93025; stroke: var(--background); stroke-width: 1; }
+.mod-prec-idx-lbl { font-size: 9.5px; fill: var(--muted-foreground); }
+.mod-prec-idx-lbl.is-outlier { fill: var(--orange); font-weight: 750; }
+.mod-prec-legend-txt { font-size: 9.8px; fill: var(--muted-foreground); }
+
+.mod-prec-sb-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mod-prec-sb-metrics > div {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--background);
+  border: 1px solid var(--divider);
+  display: grid;
+  gap: 2px;
+}
+.mod-prec-sb-metrics span {
+  font-size: 11px;
+  color: var(--subtle);
+}
+.mod-prec-sb-metrics strong {
+  font-size: .88rem;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.mod-prec-sb-metrics strong.is-warn { color: var(--orange); }
+.mod-prec-sb-metrics strong.is-good { color: var(--green); }
+
+/* Bit-Overhead Comparison */
+.mod-prec-overhead {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 52%, var(--background));
+  display: grid;
+  gap: 10px;
+}
+.mod-prec-oh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .9rem;
+}
+.mod-prec-oh-bars {
+  display: grid;
+  gap: 7px;
+}
+.mod-prec-oh-row {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--subtle);
+}
+.mod-prec-oh-track {
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--divider) 55%, transparent);
+  overflow: hidden;
+}
+.mod-prec-oh-fill {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.mod-prec .oh-bf16 { background: var(--subtle); }
+.mod-prec .oh-fp8 { background: var(--blue); }
+.mod-prec .oh-nv { background: var(--nv-green); }
+.mod-prec .oh-mx { background: var(--orange); }
+
+/* 4 Engineering Pillars + 2D Diagram */
+.mod-prec-pillars-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.mod-prec-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mod-prec-pillar {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 44%, var(--background));
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.mod-prec-pillar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: .88rem;
+}
+.mod-prec-pillar p {
+  margin: 0;
+  font-size: .84rem;
+  line-height: 1.52;
+  color: var(--subtle);
+}
+.mod-prec-official-slot {
+  min-width: 0;
+}
+.mod-prec-official-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 46%, var(--background));
+  display: grid;
+  gap: 10px;
+}
+.mod-prec-official-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .9rem;
+}
+.mod-prec-official-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.mod-prec-official-dl > div {
+  display: grid;
+  gap: 2px;
+  font-size: .84rem;
+  line-height: 1.5;
+}
+.mod-prec-official-dl dt {
+  font-weight: 650;
+  color: var(--subtle);
+}
+.mod-prec-official-dl dd {
+  margin: 0;
+  color: var(--foreground);
+}
+.mod-prec-official-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media (max-width: 1080px) {
+  .mod-evo-stage,
+  .mod-prec-pillars-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-prec-sandbox-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .mod-evo-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mod-prec-meta-grid,
+  .mod-prec-pillars-grid,
+  .mod-prec-val-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .mod-evo-step {
+    flex: 0 0 124px;
+    padding: 8px 10px;
+  }
+  .mod-evo-step-arrow { display: none; }
+  .mod-evo-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-evo-official-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .mod-prec-strip-row {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 7px 8px;
+  }
+  .mod-prec-row-bar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mod-prec-row-bar::-webkit-scrollbar { display: none; }
+  .mod-prec-row-save {
+    display: none;
+  }
+  .mod-prec-oh-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    font-size: 12px;
+  }
+  .mod-prec-sb-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
