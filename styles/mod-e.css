@@ -1,1 +1,1112 @@
-/* W4 Exclusive Styles: Module E (3-Way Compare, Workload Selector & Interview Quiz). */
+/* W4 Exclusive Styles: Module E (3-Way Compare, Workload Selector & 10-Q Interview Quiz).
+ * Strictly scoped under .mod-cmp to maintain zero conflicts with v2-shell and W1-W3. */
+
+.mod-cmp {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--foreground);
+}
+
+/* ==================== TOP THESIS & SUB-TAB BAR ==================== */
+.mod-cmp-hero {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 16px 18px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-thesis {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--divider));
+  background: color-mix(in srgb, var(--accent) 7%, var(--background));
+  font-size: .92rem;
+  line-height: 1.55;
+  color: var(--foreground);
+}
+
+.mod-cmp-thesis strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mod-cmp-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mod-cmp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mod-cmp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--control);
+  color: var(--subtle);
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.mod-cmp-tab:hover {
+  border-color: var(--accent);
+  color: var(--foreground);
+}
+
+.mod-cmp-tab[aria-selected="true"] {
+  background: var(--nv-green);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.mod-cmp-tab-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* ==================== OFFICIAL ARCHITECTURE FIGURE SLOTS ==================== */
+.mod-cmp-official-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-official-card {
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  padding: 14px 15px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mod-cmp-official-card[data-vendor="nv"] { border-top: 3px solid var(--green); }
+.mod-cmp-official-card[data-vendor="tpu"] { border-top: 3px solid var(--blue); }
+.mod-cmp-official-card[data-vendor="ascend"] { border-top: 3px solid var(--orange); }
+
+.mod-cmp-official-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mod-cmp-official-title {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mod-cmp-official-card[data-vendor="nv"] .mod-cmp-official-title { color: var(--green); }
+.mod-cmp-official-card[data-vendor="tpu"] .mod-cmp-official-title { color: var(--blue); }
+.mod-cmp-official-card[data-vendor="ascend"] .mod-cmp-official-title { color: var(--orange); }
+
+.mod-cmp-official-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--subtle);
+  line-height: 1.4;
+}
+
+.mod-cmp-official-slot {
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  padding: 11px 12px;
+  background: color-mix(in srgb, var(--page) 52%, var(--background));
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mod-cmp-official-slot img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+
+.mod-cmp-flow-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-cmp-flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-cmp-flow-node {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--divider);
+  background: var(--background);
+  font-size: 12px;
+  font-weight: 640;
+  line-height: 1.35;
+  color: var(--foreground);
+}
+
+.mod-cmp-flow-node[data-hi="nv"] {
+  border-color: color-mix(in srgb, var(--green) 48%, var(--divider));
+  background: color-mix(in srgb, var(--green) 12%, var(--background));
+  color: var(--green);
+}
+
+.mod-cmp-flow-node[data-hi="tpu"] {
+  border-color: color-mix(in srgb, var(--blue) 48%, var(--divider));
+  background: color-mix(in srgb, var(--blue) 12%, var(--background));
+  color: var(--blue);
+}
+
+.mod-cmp-flow-node[data-hi="ascend"] {
+  border-color: color-mix(in srgb, var(--orange) 48%, var(--divider));
+  background: color-mix(in srgb, var(--orange) 12%, var(--background));
+  color: var(--orange);
+}
+
+.mod-cmp-flow-arrow {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.mod-cmp-official-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+
+@media (min-width: 861px) {
+  .mod-cmp-hero-sister {
+    display: none;
+  }
+}
+
+.mod-cmp-official-link {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mod-cmp-official-link:hover {
+  text-decoration: underline;
+}
+
+.mod-cmp-fig-id {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* ==================== SUB-TAB 1: 6-DIM MATRIX ==================== */
+.mod-cmp-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-cmp-dim-list {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.mod-cmp-dim {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 16px 18px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-cmp-dim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.mod-cmp-dim-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mod-cmp-dim-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  background: color-mix(in srgb, var(--accent) 14%, var(--background));
+  color: var(--accent);
+}
+
+.mod-cmp-dim-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mod-cmp-dim-takeaway {
+  margin: 0;
+  font-size: .88rem;
+  color: var(--subtle);
+  line-height: 1.55;
+  max-width: 82ch;
+}
+
+/* Crisp visual summary strip per dimension (HTML/CSS — never clips text at any viewport) */
+.mod-cmp-visual-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 56%, var(--background));
+  min-width: 0;
+}
+
+.mod-cmp-vis-cell {
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--background);
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mod-cmp-vis-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mod-cmp-vis-cell[data-vendor="nv"] .mod-cmp-vis-title { color: var(--green); }
+.mod-cmp-vis-cell[data-vendor="tpu"] .mod-cmp-vis-title { color: var(--blue); }
+.mod-cmp-vis-cell[data-vendor="ascend"] .mod-cmp-vis-title { color: var(--orange); }
+
+.mod-cmp-metric-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mod-cmp-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  line-height: 1.35;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 60%, var(--background));
+  color: var(--foreground);
+}
+
+.mod-cmp-metric-pill[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--orange) 42%, var(--divider));
+  background: color-mix(in srgb, var(--orange) 11%, var(--background));
+  color: var(--orange);
+}
+
+.mod-cmp-metric-pill[data-tone="good"] {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--divider));
+  background: color-mix(in srgb, var(--green) 11%, var(--background));
+  color: var(--green);
+}
+
+.mod-cmp-vis-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.45;
+}
+
+/* Pipeline timing grid (for Dim 2 Ascend Double-Buffer overlap) */
+.mod-cmp-pipe-box {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, var(--divider));
+  background: color-mix(in srgb, var(--orange) 6%, var(--background));
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mod-cmp-pipe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.mod-cmp-pipe-grid {
+  display: grid;
+  grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.mod-cmp-pipe-lbl {
+  font-weight: 700;
+  color: var(--subtle);
+}
+
+.mod-cmp-pipe-slot {
+  text-align: center;
+  padding: 4px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--divider);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.mod-cmp-pipe-slot[data-on="mte2"] {
+  border-color: color-mix(in srgb, var(--blue) 45%, var(--divider));
+  background: color-mix(in srgb, var(--blue) 14%, var(--background));
+  color: var(--blue);
+}
+
+.mod-cmp-pipe-slot[data-on="vec"] {
+  border-color: color-mix(in srgb, var(--orange) 50%, var(--divider));
+  background: color-mix(in srgb, var(--orange) 16%, var(--background));
+  color: var(--orange);
+}
+
+.mod-cmp-pipe-slot[data-on="mte3"] {
+  border-color: color-mix(in srgb, var(--green) 48%, var(--divider));
+  background: color-mix(in srgb, var(--green) 14%, var(--background));
+  color: var(--green);
+}
+
+/* 4-Axis Relative Tradeoff Bars (HTML/CSS for Dim 6) */
+.mod-cmp-fit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 56%, var(--background));
+}
+
+.mod-cmp-fit-item {
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--background);
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mod-cmp-fit-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mod-cmp-mini-bar {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+.mod-cmp-mini-track {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--divider) 65%, var(--page));
+  overflow: hidden;
+}
+
+.mod-cmp-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.mod-cmp-mini-fill[data-vendor="nv"] { background: var(--green); }
+.mod-cmp-mini-fill[data-vendor="tpu"] { background: var(--blue); }
+.mod-cmp-mini-fill[data-vendor="ascend"] { background: var(--orange); }
+
+/* 3-Column Comparison Cards */
+.mod-cmp-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-col {
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 34%, var(--background));
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mod-cmp-col[data-vendor="nv"] { border-top: 2px solid var(--green); }
+.mod-cmp-col[data-vendor="tpu"] { border-top: 2px solid var(--blue); }
+.mod-cmp-col[data-vendor="ascend"] { border-top: 2px solid var(--orange); }
+
+.mod-cmp-col-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mod-cmp-col-vendor {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mod-cmp-col[data-vendor="nv"] .mod-cmp-col-vendor { color: var(--green); }
+.mod-cmp-col[data-vendor="tpu"] .mod-cmp-col-vendor { color: var(--blue); }
+.mod-cmp-col[data-vendor="ascend"] .mod-cmp-col-vendor { color: var(--orange); }
+
+.mod-cmp-col-tag {
+  font-size: 11.5px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--muted-foreground);
+  background: var(--background);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  padding: 2px 7px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.mod-cmp-col-lead {
+  margin: 0;
+  font-size: .89rem;
+  font-weight: 640;
+  color: var(--foreground);
+  line-height: 1.48;
+}
+
+.mod-cmp-bullets {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 6px;
+  font-size: .85rem;
+  line-height: 1.54;
+  color: var(--subtle);
+}
+
+.mod-cmp-bullets li strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.mod-cmp-provenance {
+  margin: 2px 0 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--background));
+  border: 1px solid color-mix(in srgb, var(--orange) 28%, var(--divider));
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+.mod-cmp-dim-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ==================== SUB-TAB 2: WORKLOAD SELECTOR ==================== */
+.mod-cmp-selector-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.mod-cmp-controls {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 16px 18px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-cmp-group {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mod-cmp-group-label {
+  font-size: 13px;
+  font-weight: 680;
+  color: var(--foreground);
+}
+
+.mod-cmp-result {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-cmp-scores {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 16px 18px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-score-row {
+  display: grid;
+  gap: 6px;
+}
+
+.mod-cmp-score-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .9rem;
+}
+
+.mod-cmp-score-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 680;
+}
+
+.mod-cmp-score-num {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-weight: 700;
+  font-size: .95rem;
+}
+
+.mod-cmp-score-track {
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--divider) 70%, var(--page));
+  overflow: hidden;
+}
+
+.mod-cmp-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .22s ease;
+}
+
+.mod-cmp-score-fill[data-vendor="nv"] { background: var(--green); }
+.mod-cmp-score-fill[data-vendor="tpu"] { background: var(--blue); }
+.mod-cmp-score-fill[data-vendor="ascend"] { background: var(--orange); }
+
+.mod-cmp-rec-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-rec-card {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 15px 17px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+
+.mod-cmp-rec-card[data-rank="1"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--outline));
+}
+
+.mod-cmp-rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-cmp-rec-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mod-cmp-rec-sku {
+  font-size: 12.5px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--subtle);
+  margin-top: 2px;
+}
+
+.mod-cmp-rec-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mod-cmp-rec-box {
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 45%, var(--background));
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+
+.mod-cmp-rec-box h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.mod-cmp-rec-box[data-kind="warn"] {
+  border-color: color-mix(in srgb, var(--orange) 34%, var(--divider));
+  background: color-mix(in srgb, var(--orange) 7%, var(--background));
+}
+
+.mod-cmp-rec-box[data-kind="warn"] h4 {
+  color: var(--orange);
+}
+
+.mod-cmp-rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==================== SUB-TAB 3: 10-Q INTERVIEW QUIZ ==================== */
+.mod-cmp-quiz-shell {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-cmp-quiz-top {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 13px 16px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.mod-cmp-q-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mod-cmp-q-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--control);
+  color: var(--subtle);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.mod-cmp-q-dot:hover {
+  border-color: var(--accent);
+  color: var(--foreground);
+}
+
+.mod-cmp-q-dot[data-state="correct"] {
+  background: color-mix(in srgb, var(--green) 16%, var(--background));
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.mod-cmp-q-dot[data-state="wrong"] {
+  background: color-mix(in srgb, var(--orange) 16%, var(--background));
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.mod-cmp-q-dot[aria-current="step"] {
+  background: var(--nv-green);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.mod-cmp-quiz-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mod-cmp-quiz-card {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 18px 20px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mod-cmp-q-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-cmp-q-stem {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 680;
+  line-height: 1.55;
+  color: var(--foreground);
+  max-width: 78ch;
+}
+
+.mod-cmp-options {
+  display: grid;
+  gap: 9px;
+}
+
+.mod-cmp-opt {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: var(--control);
+  color: var(--foreground);
+  font-size: .91rem;
+  line-height: 1.52;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+
+.mod-cmp-opt:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--background));
+}
+
+.mod-cmp-opt:disabled {
+  cursor: default;
+}
+
+.mod-cmp-opt-key {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--divider);
+  background: var(--background);
+  color: var(--subtle);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mod-cmp-opt[data-result="correct"] {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, var(--background));
+}
+
+.mod-cmp-opt[data-result="correct"] .mod-cmp-opt-key {
+  background: var(--green);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.mod-cmp-opt[data-result="wrong"] {
+  border-color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 12%, var(--background));
+}
+
+.mod-cmp-opt[data-result="wrong"] .mod-cmp-opt-key {
+  background: var(--orange);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.mod-cmp-explain {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 56%, var(--background));
+  display: grid;
+  gap: 10px;
+}
+
+.mod-cmp-explain[data-verdict="correct"] {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--divider));
+}
+
+.mod-cmp-explain[data-verdict="wrong"] {
+  border-color: color-mix(in srgb, var(--orange) 42%, var(--divider));
+}
+
+.mod-cmp-explain-one {
+  margin: 0;
+  font-size: .94rem;
+  font-weight: 660;
+  line-height: 1.52;
+  color: var(--foreground);
+}
+
+.mod-cmp-explain-deep {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.6;
+  color: var(--subtle);
+  max-width: 78ch;
+}
+
+.mod-cmp-explain-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-cmp-q-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+/* ==================== QUIZ SUMMARY & RADAR ==================== */
+.mod-cmp-summary {
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  padding: 18px 20px;
+  background: var(--background);
+  box-shadow: var(--shade);
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
+}
+
+.mod-cmp-radar-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mod-cmp-radar-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+}
+
+.mod-cmp-summary-info {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mod-cmp-summary-info h3 {
+  margin: 8px 0 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mod-cmp-axis-list {
+  display: grid;
+  gap: 8px;
+}
+
+.mod-cmp-axis-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 45%, var(--background));
+  font-size: .875rem;
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media (max-width: 1080px) {
+  .mod-cmp-selector-layout,
+  .mod-cmp-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-cmp-fit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .mod-cmp-official-grid,
+  .mod-cmp-visual-strip,
+  .mod-cmp-cols,
+  .mod-cmp-rec-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .mod-cmp-hero,
+  .mod-cmp-official-card,
+  .mod-cmp-dim,
+  .mod-cmp-controls,
+  .mod-cmp-scores,
+  .mod-cmp-rec-card,
+  .mod-cmp-quiz-top,
+  .mod-cmp-quiz-card,
+  .mod-cmp-summary {
+    padding: 13px 13px;
+    border-radius: 11px;
+  }
+
+  .mod-cmp-fit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mod-cmp-pipe-grid {
+    grid-template-columns: 62px repeat(5, minmax(0, 1fr));
+    font-size: 10.5px;
+    gap: 4px;
+  }
+
+  .mod-cmp-tab {
+    font-size: 12.5px;
+    padding: 4px 10px;
+  }
+
+  .mod-cmp-q-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+
+  .mod-cmp-q-dot {
+    width: 100%;
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  .mod-cmp-opt {
+    padding: 10px 11px;
+    font-size: .875rem;
+  }
+}
