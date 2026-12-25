@@ -11,11 +11,27 @@
   <meta name="description" content="交互式 NVIDIA 硬件图鉴。从 2017 年的 DGX-1（V100）到 2026 年的 Vera Rubin VR200 NVL72，分层查看整机框架、CPU 与主存、GPU 模组与 SM 微架构数据通路。">
   <title>NVIDIA 硬件图鉴 · NVIDIA-Hardware</title>
   <link rel="stylesheet" href="./nvidia.css">
+  <link rel="stylesheet" href="./styles/v2-shell.css">
+  <link rel="stylesheet" href="./styles/mod-ab.css">
+  <link rel="stylesheet" href="./styles/mod-c.css">
+  <link rel="stylesheet" href="./styles/mod-d.css">
+  <link rel="stylesheet" href="./styles/mod-e.css">
   <script defer src="./glossary.js"></script>
+  <script defer src="./core/iso-math.js"></script>
+  <script defer src="./core/atlas-shell.js"></script>
   <script defer src="./nvidia.js"></script>
+  <script defer src="./modules/iso-diagrams.js"></script>
+  <script defer src="./modules/evolution.js"></script>
+  <script defer src="./modules/precision.js"></script>
+  <script defer src="./modules/roofline.js"></script>
+  <script defer src="./modules/scaleup.js"></script>
+  <script defer src="./modules/compare3way.js"></script>
   <script defer src="./particles.js"></script>
 </head>
-<body>
+<body data-view="atlas">
+  <script>
+    try{const v=new URLSearchParams(location.search).get('view');if(v&&v!=='atlas'){document.body.dataset.view='module';document.body.dataset.module=v;}}catch{}
+  </script>
   <canvas id="particles" aria-hidden="true"></canvas>
   <header id="top">
     <svg class="brand" viewBox="0 0 28 28" aria-hidden="true">
@@ -75,7 +91,8 @@
       </button>
     </div>
   </header>
-  <nav aria-label="图鉴目录">
+  <div id="mode-bar" role="navigation" aria-label="功能模块切换"></div>
+  <nav id="atlas-nav" aria-label="图鉴目录">
     <a href="#system" aria-current="location">整机框架</a>
     <a href="#cpu">CPU 与主存</a>
     <a href="#gpu">GPU 模组</a>
@@ -143,6 +160,7 @@
     <span aria-hidden="true" class="branch die-branch" title="展开 SM 微架构，查看核内结构"></span>
    </div>
   </main>
+  <div id="module-root" hidden></div>
   <div id="picker" hidden>
     <div class="picker-heading"></div>
     <div id="choice-list" role="listbox" tabindex="-1"></div>

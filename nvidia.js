@@ -3847,6 +3847,7 @@
 
   function syncUrlState() {
     if (!machines.length) return;
+    if (window.NVAtlas && !window.NVAtlas._isClassicActive()) return;
     const params = new URLSearchParams(location.search);
     const [sysF, , gpuF, coreF, topicF] = machines[0].fields;
     params.set('m', sysF.value);
@@ -4103,7 +4104,7 @@
   }
 
   const langBtn = document.getElementById('lang-toggle');
-  const anchors = [...document.querySelectorAll('nav a')];
+  const anchors = [...document.querySelectorAll('nav#atlas-nav a')];
 
   function applyStaticChrome() {
     document.documentElement.lang = ui('htmlLang');
@@ -4143,7 +4144,7 @@
 
     updateFullscreenLabel();
 
-    const navEl = document.querySelector('nav');
+    const navEl = document.querySelector('nav#atlas-nav');
     navEl.setAttribute('aria-label', ui('navLabel'));
     const navTexts = ui('navItems');
     anchors.forEach((a, i) => {
@@ -4176,7 +4177,7 @@
     }
     if (syncUrl) {
       const params = new URLSearchParams(location.search);
-      if (params.has('lang')) {
+      if (params.has('lang') || (window.NVAtlas && !window.NVAtlas._isClassicActive())) {
         params.set('lang', currentLang);
         const searchStr = params.toString();
         history.replaceState(null, '', location.pathname + (searchStr ? '?' + searchStr : '') + location.hash);
@@ -4197,6 +4198,7 @@
         }
       });
     });
+    window.NVAtlas?._onClassicLangChange?.(currentLang);
   }
 
   langBtn.addEventListener('click', () => {
@@ -4272,4 +4274,42 @@
   addEventListener('scroll', markSection, { passive: true });
   addEventListener('resize', markSection);
   markSection();
+
+  window.NVAtlas?._bindClassicAtlas?.({
+    getLang: () => currentLang,
+    setLang: (lang, opts) => setLanguage(lang, opts),
+    getHardwareData: () => ({ products, families, coreSpecs }),
+    clearFocus: () => {
+      if (document.body.dataset.focus) enlarge(null);
+    },
+    onShow: () => {
+      machines.forEach((m) => m.views.forEach((v) => v.refresh()));
+      markSection();
+    },
+    applyAtlasParams: ({ m, gpu, core, topic, focus } = {}) => {
+      const target = solo || machines[0];
+      if (!target) return;
+      const [sysF, , gpuF, coreF, topicF] = target.fields;
+      if (m !== undefined && m !== null && products[Number(m)]) {
+        sysF.value = String(m);
+        sysF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (gpu) {
+        setIfKnown(gpuF, String(gpu));
+        gpuF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (core) {
+        setIfKnown(coreF, String(core));
+        coreF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (topic) {
+        setIfKnown(topicF, String(topic));
+        topicF.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (focus) {
+        const panel = document.getElementById(String(focus));
+        if (panel && panel.classList.contains('plate')) enlarge(panel);
+      }
+    }
+  });
 })();
