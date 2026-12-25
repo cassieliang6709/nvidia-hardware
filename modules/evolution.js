@@ -917,25 +917,27 @@
     const t = ctx.t;
     const officialFn = ctx.atlas?.ui?.officialFigure;
 
-    // 1. Prefer NVIDIA official architecture figure once W0 officialFigure library is available.
-    if (typeof officialFn === 'function') {
-      const fig = officialFn(gen.officialFigId, { arch: gen.id, lang: ctx.lang, theme: ctx.theme });
-      if (fig instanceof Node) {
-        container.replaceChildren(fig);
-        return;
-      }
-    }
-
-    // 2. On Blackwell / Rubin, if W3 has registered the real interactive 2.5D iso-dual-die diagram, mount it.
+    // 1. On Blackwell / Rubin, mount W3's iso-dual-die which pairs the Official Dual-Die Figure
+    //    with a 1-click toggle to the interactive 2.5D CoWoS-L + NV-HBI + HBM schematic.
     if (gen.id === 'blackwell' || gen.id === 'rubin') {
       const probe = document.createElement('div');
       const rendered = ctx.atlas.renderDiagram('iso-dual-die', probe, {
+        gen: gen.id,
         arch: gen.id,
         lang: ctx.lang,
         theme: ctx.theme
       });
       if (rendered && !rendered.classList?.contains('v2-diagram-stub')) {
         container.replaceChildren(probe);
+        return;
+      }
+    }
+
+    // 2. Render verified NVIDIA official architecture figure with click-to-zoom Lightbox.
+    if (typeof officialFn === 'function') {
+      const fig = officialFn(gen.officialFigId, { arch: gen.id, lang: ctx.lang, theme: ctx.theme });
+      if (fig instanceof Node) {
+        container.replaceChildren(fig);
         return;
       }
     }

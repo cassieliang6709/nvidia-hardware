@@ -146,7 +146,7 @@
         zh: '单 Die 实测算力/带宽相对 Blackwell 偏低，系统级靠超节点总卡数（384 芯）与高聚合显存带宽弥补单卡差距。',
         en: 'Per-die compute and HBM bandwidth trail Blackwell, so system-level competitiveness comes from pooling 384 NPUs into one high-bandwidth domain.'
       },
-      defaultIso: 'iso-dual-die',
+      defaultIso: 'fig-cloudmatrix384',
       defaultIsoGen: 'blackwell'
     }
   ];
@@ -198,7 +198,8 @@
   const ISO_TABS = [
     { id: 'iso-nvl72-rack', label: { zh: 'NVL72 机柜纵剖', en: 'NVL72 Rack Cutaway' } },
     { id: 'iso-dual-die', label: { zh: '双 Die + CoWoS-L + HBM', en: 'Dual-Die + CoWoS-L + HBM' } },
-    { id: 'iso-tpu-torus', label: { zh: 'TPU 3D Torus + OCS', en: 'TPU 3D Torus + OCS' } }
+    { id: 'iso-tpu-torus', label: { zh: 'TPU 3D Torus + OCS', en: 'TPU 3D Torus + OCS' } },
+    { id: 'fig-cloudmatrix384', label: { zh: '昇腾 CloudMatrix384', en: 'Ascend CloudMatrix384' } }
   ];
 
   function clamp(v, lo, hi) {
@@ -724,6 +725,13 @@
       const isoMount = document.createElement('div');
       isoMount.className = 'mod-scale-iso-mount';
       const mountDiagram = () => {
+        if (state.iso === 'fig-cloudmatrix384' && atlas.ui?.officialFigure) {
+          const figNode = atlas.ui.officialFigure('huawei-ascend-cloudmatrix384', { showCallouts: true, showSource: true });
+          if (figNode) {
+            isoMount.replaceChildren(figNode);
+            return;
+          }
+        }
         atlas.renderDiagram(state.iso, isoMount, {
           gen: state.isoGen,
           fault: state.dom === 'tpupod' ? false : false

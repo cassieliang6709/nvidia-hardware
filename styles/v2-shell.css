@@ -457,6 +457,14 @@ body[data-view="module"] > footer a { color: inherit; }
 .plate:not(.expanded) .plate-official-slot {
   display: none !important;
 }
+.mod-prec-official-gallery {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mod-cmp-official-slot .v2-of-frame img {
+  max-height: 220px;
+}
 
 .v2-official-fig {
   margin: 0;

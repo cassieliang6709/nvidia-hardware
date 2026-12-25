@@ -52,6 +52,26 @@
       sourceTitle: { zh: 'NVIDIA Volta Architecture Whitepaper', en: 'NVIDIA Volta Architecture Whitepaper' },
       sourceUrl: 'https://images.nvidia.com/content/volta-architecture/pdf/volta-architecture-whitepaper.pdf'
     },
+    'nvidia-turing-tensor-core': {
+      id: 'nvidia-turing-tensor-core',
+      vendor: 'nvidia',
+      modules: ['atlas', 'evolution'],
+      src: './assets/official/nvidia-turing-tensor-core.webp',
+      width: 1765,
+      height: 1059,
+      title: { zh: 'Turing 第 2 代 Tensor Core 推理吞吐演进图（FP16 8× · INT8 16× · INT4 32×）', en: 'Turing 2nd-Gen Tensor Core Throughput Scaling (FP16 8× · INT8 16× · INT4 32×)' },
+      caption: {
+        zh: 'Turing（T4 70W）在 Volta FP16 基础上补齐 INT8 / INT4 硬件矩阵通路，将低功耗推理吞吐相对 Pascal 推升至 16×–32×。',
+        en: 'Turing (T4 70W) adds native INT8 and INT4 Tensor Core paths on top of FP16, pushing inference throughput to 16×–32× over Pascal.'
+      },
+      callouts: [
+        { zh: 'INT8 吞吐为 FP16 的 2×，INT4 达 4×，推动工业界 TensorRT 量化推理普及', en: 'INT8 doubles FP16 throughput and INT4 reaches 4×, catalyzing TensorRT quantized inference' },
+        { zh: 'T4 以 70W 半高半长形态成为云端经典推理主力卡', en: '70W low-profile T4 became the long-standing cloud inference workhorse' }
+      ],
+      copyright: '© NVIDIA Corporation',
+      sourceTitle: { zh: 'NVIDIA Turing Architecture In-Depth', en: 'NVIDIA Turing Architecture In-Depth' },
+      sourceUrl: 'https://developer.nvidia.com/blog/nvidia-turing-architecture-in-depth/'
+    },
     'nvidia-ampere-a100-chip': {
       id: 'nvidia-ampere-a100-chip',
       vendor: 'nvidia',
@@ -447,8 +467,37 @@
     }
   };
 
+  const FIG_ALIASES = {
+    'volta-arch': 'nvidia-volta-v100-chip',
+    'turing-arch': 'nvidia-turing-tensor-core',
+    'ampere-arch': 'nvidia-ampere-a100-chip',
+    'hopper-arch': 'nvidia-hopper-h100-chip',
+    'blackwell-dual-die': 'nvidia-blackwell-dual-die',
+    'rubin-arch': 'nvidia-rubin-chip',
+    'rubin-dual-die': 'nvidia-rubin-chip',
+    'gb200-nvl72-rack': 'nvidia-gb200-nvl72-rack',
+    'nvfp4-scaling': 'nvidia-nvfp4-scaling',
+    'nvfp4-vs-mxfp4': 'nvidia-nvfp4-vs-mxfp4',
+    'nvfp4-two-level': 'nvidia-nvfp4-two-level',
+    'tpu-torus-ocs': 'google-tpu-v5p-torus',
+    'nvidia-sm-arch': 'nvidia-blackwell-sm',
+    'tpu-tensorcore': 'google-tpu-v7-ironwood',
+    'ascend-davinci': 'huawei-ascend-910c-chip',
+    'ascend-cloudmatrix384': 'huawei-ascend-cloudmatrix384',
+    'ascend-a3-node': 'huawei-ascend-a3-node'
+  };
+
+  function resolveFigId(rawId) {
+    if (!rawId) return null;
+    const key = String(rawId).trim();
+    if (FIGURES[key]) return key;
+    const mapped = FIG_ALIASES[key];
+    return mapped && FIGURES[mapped] ? mapped : null;
+  }
+
   function getFigure(figId) {
-    return FIGURES[figId] || null;
+    const resolved = resolveFigId(figId);
+    return resolved ? FIGURES[resolved] : null;
   }
 
   function listFigures({ vendor, module } = {}) {
@@ -596,9 +645,10 @@
   }
 
   function openLightbox(figId) {
-    if (!FIGURES[figId]) return;
+    const resolved = resolveFigId(figId);
+    if (!resolved || !FIGURES[resolved]) return;
     const dlg = ensureLightbox();
-    renderLightboxContent(figId);
+    renderLightboxContent(resolved);
     if (!dlg.open) dlg.showModal();
   }
 
@@ -608,16 +658,16 @@
 
   /**
    * Reusable Official Architecture Figure card with click-to-zoom Lightbox.
-   * opts: { compact = false, showCallouts = true, showSource = true, className = '' }
+   * Supports BOTH officialFigure(figId, opts) AND officialFigure({ id | figId | key, ... }).
+   * opts: { compact = false, showCallouts = !compact, showSource = true, className = '' }
    */
-  function officialFigure(figId, opts = {}) {
-    const fig = FIGURES[figId];
-    if (!fig) {
-      const empty = document.createElement('div');
-      empty.className = 'v2-diagram-stub';
-      empty.textContent = A.t('未找到官方原图：', 'Official figure not found: ') + figId;
-      return empty;
-    }
+  function officialFigure(figIdOrOpts, maybeOpts = {}) {
+    const isObjArg = figIdOrOpts && typeof figIdOrOpts === 'object';
+    const rawId = isObjArg ? (figIdOrOpts.id || figIdOrOpts.figId || figIdOrOpts.key) : figIdOrOpts;
+    const opts = isObjArg ? figIdOrOpts : (maybeOpts || {});
+    const resolved = resolveFigId(rawId);
+    const fig = resolved ? FIGURES[resolved] : null;
+    if (!fig) return null;
     const {
       compact = false,
       showCallouts = !compact,
@@ -658,7 +708,7 @@
     img.alt = A.t(fig.title);
     img.width = fig.width;
     img.height = fig.height;
-    img.loading = 'lazy';
+    img.loading = 'eager';
     img.decoding = 'async';
     frame.append(img);
     frame.addEventListener('click', () => openLightbox(fig.id));
@@ -703,6 +753,8 @@
   });
 
   A.figures = Object.freeze(FIGURES);
+  A.figureAliases = Object.freeze(FIG_ALIASES);
+  A.resolveFigId = resolveFigId;
   A.getFigure = getFigure;
   A.listFigures = listFigures;
   A.figureForAtlas = figureForAtlas;

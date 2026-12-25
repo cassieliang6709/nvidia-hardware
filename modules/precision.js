@@ -612,11 +612,35 @@
     const t = ctx.t;
     const officialFn = ctx.atlas?.ui?.officialFigure;
     if (typeof officialFn === 'function') {
-      const fig = officialFn('nvfp4-scaling', { lang: ctx.lang, theme: ctx.theme });
-      if (fig instanceof Node) {
-        container.replaceChildren(fig);
-        return;
-      }
+      const figChoices = [
+        { id: 'nvidia-nvfp4-scaling', label: { zh: 'E8M0 vs E4M3 缩放精度', en: 'E8M0 vs. E4M3 Precision' } },
+        { id: 'nvidia-nvfp4-vs-mxfp4', label: { zh: '16 vs 32 块结构动图', en: '16 vs. 32 Block Structure (GIF)' } },
+        { id: 'nvidia-nvfp4-two-level', label: { zh: 'NVFP4 两级缩放动图', en: 'Two-Level Scaling (GIF)' } }
+      ];
+      let activeFig = figChoices[0].id;
+      const wrap = document.createElement('div');
+      wrap.className = 'mod-prec-official-gallery';
+      const figHost = document.createElement('div');
+      const renderSelected = () => {
+        const node = officialFn(activeFig, { lang: ctx.lang, theme: ctx.theme });
+        if (node instanceof Node) figHost.replaceChildren(node);
+      };
+      const pills = ctx.atlas.ui.pills({
+        items: figChoices,
+        active: activeFig,
+        ariaLabel: { zh: '切换 NVFP4 官方原图', en: 'Switch official NVFP4 diagrams' },
+        onSelect: (id) => {
+          activeFig = id;
+          for (const b of pills.querySelectorAll('.v2-pill')) {
+            b.setAttribute('aria-selected', String(b.dataset.id === id));
+          }
+          renderSelected();
+        }
+      });
+      renderSelected();
+      wrap.append(pills, figHost);
+      container.replaceChildren(wrap);
+      return;
     }
 
     const box = document.createElement('div');
