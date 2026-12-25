@@ -92,10 +92,11 @@ header .sister-atlas { display: none; }
   }
 }
 
-body[data-view="module"] > main,
-body[data-view="module"] > nav#atlas-nav,
-body[data-view="module"] .compare-control,
-body[data-view="module"] #back-to-compare {
+/* Retire legacy abstract-block <main>, #atlas-nav, and multi-row .compare-control permanently. */
+body > main,
+body > nav#atlas-nav,
+body .compare-control,
+body #back-to-compare {
   display: none !important;
 }
 
@@ -127,6 +128,10 @@ body[data-view="module"] > footer a { color: inherit; }
 
 @media (max-width: 860px) {
   .mode-actions { display: none; }
+}
+
+@media (max-width: 565px) {
+  #glossary-open span { display: none; }
 }
 
 @media (max-width: 639px), (max-height: 539px) {

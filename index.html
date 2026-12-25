@@ -12,6 +12,7 @@
   <title>NVIDIA 硬件图鉴 · NVIDIA-Hardware</title>
   <link rel="stylesheet" href="./nvidia.css">
   <link rel="stylesheet" href="./styles/v2-shell.css">
+  <link rel="stylesheet" href="./styles/mod-anatomy.css">
   <link rel="stylesheet" href="./styles/mod-ab.css">
   <link rel="stylesheet" href="./styles/mod-c.css">
   <link rel="stylesheet" href="./styles/mod-d.css">
@@ -20,7 +21,9 @@
   <script defer src="./core/iso-math.js"></script>
   <script defer src="./core/atlas-shell.js"></script>
   <script defer src="./core/official-figures.js"></script>
+  <script defer src="./core/glossary-drawer.js"></script>
   <script defer src="./nvidia.js"></script>
+  <script defer src="./modules/anatomy.js"></script>
   <script defer src="./modules/iso-diagrams.js"></script>
   <script defer src="./modules/evolution.js"></script>
   <script defer src="./modules/precision.js"></script>
@@ -29,9 +32,9 @@
   <script defer src="./modules/compare3way.js"></script>
   <script defer src="./particles.js"></script>
 </head>
-<body data-view="atlas">
+<body data-view="module" data-module="atlas">
   <script>
-    try{const v=new URLSearchParams(location.search).get('view');if(v&&v!=='atlas'){document.body.dataset.view='module';document.body.dataset.module=v;}}catch{}
+    try{const v=new URLSearchParams(location.search).get('view')||'atlas';document.body.dataset.view='module';document.body.dataset.module=v;}catch{}
   </script>
   <canvas id="particles" aria-hidden="true"></canvas>
   <header id="top">
@@ -62,6 +65,10 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-6-6v12"/></svg>
         </button>
       </div>
+      <button type="button" id="glossary-open" title="术语表" aria-label="术语表" aria-haspopup="dialog" aria-controls="glossary-dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Zm0 0V20M8 8h8M8 12h6"/></svg>
+        <span>术语表</span>
+      </button>
       <button type="button" id="catalog-open" title="型号对照" aria-label="型号对照" aria-haspopup="dialog" aria-controls="catalog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h19v17h-19zM2.5 9h19M2.5 14.5h19M10 9v11.5"/><path stroke-width="2.5" d="M5 6.3h6"/></svg>
         <span>型号对照</span>
@@ -161,7 +168,7 @@
     <span aria-hidden="true" class="branch die-branch" title="展开 SM 微架构，查看核内结构"></span>
    </div>
   </main>
-  <div id="module-root" hidden></div>
+  <div id="module-root"></div>
   <div id="picker" hidden>
     <div class="picker-heading"></div>
     <div id="choice-list" role="listbox" tabindex="-1"></div>

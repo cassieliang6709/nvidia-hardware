@@ -665,10 +665,10 @@
       container.append(atlas.ui.header({
         title: { zh: 'Scale-Up 域 × MoE 并行部署', en: 'Scale-Up Domains & MoE Parallelism' },
         subtitle: {
-          zh: '对比五大高速互联域的物理边界与 2.5D 结构，交互推导为何 PP 摊得掉权重却摊不掉 KV Cache。',
-          en: 'Compare 5 Scale-Up domains with 2.5D cutaways and prove why PP amortizes weights but not KV Cache.'
+          zh: '对比五大高速互联域的官方拓扑与物理边界，交互推导为何 PP 摊得掉权重却摊不掉 KV Cache。',
+          en: 'Compare five Scale-Up domain topologies and prove why PP amortizes weights but not KV Cache.'
         },
-        badge: { text: { zh: '模块 D · 集群互联与 MoE', en: 'Module D · Interconnect & MoE' }, tone: 'green' },
+        badge: { text: { zh: '集群与 MoE 并行', en: 'Scale-Up & MoE' }, tone: 'green' },
         actions: headerActions
       }));
 
@@ -724,18 +724,55 @@
 
       const isoMount = document.createElement('div');
       isoMount.className = 'mod-scale-iso-mount';
+      let showOcsDemo = false;
+      const FIG_BY_ISO = {
+        'iso-nvl72-rack': { figId: 'nvidia-gb200-nvl72-rack', terms: ['nvl72', 'nvswitch', 'nvlink', 'nvlink-c2c', 'ep-tp-pp'] },
+        'iso-dual-die': { figId: state.isoGen === 'rubin' ? 'nvidia-rubin-chip' : 'nvidia-blackwell-dual-die', terms: ['nv-hbi', 'cowos', 'hbm', 'nvlink', 'nvlink-c2c'] },
+        'iso-tpu-torus': { figId: 'google-tpu-v5p-torus', terms: ['ici', 'ocs', 'dcn', 'sparsecore', 'ep-tp-pp'] },
+        'fig-cloudmatrix384': { figId: 'huawei-ascend-cloudmatrix384', terms: ['lingqu-ub', 'hccs', 'aic', 'aiv', 'ep-tp-pp'] }
+      };
       const mountDiagram = () => {
-        if (state.iso === 'fig-cloudmatrix384' && atlas.ui?.officialFigure) {
-          const figNode = atlas.ui.officialFigure('huawei-ascend-cloudmatrix384', { showCallouts: true, showSource: true });
-          if (figNode) {
-            isoMount.replaceChildren(figNode);
-            return;
-          }
+        const spec = FIG_BY_ISO[state.iso] || FIG_BY_ISO['iso-nvl72-rack'];
+        const stack = document.createElement('div');
+        stack.style.display = 'grid';
+        stack.style.gap = '10px';
+
+        // Default strictly to official high-resolution vendor diagram; expose OCS fault-bypass animation on explicit toggle.
+        if (state.iso === 'iso-tpu-torus' && showOcsDemo) {
+          const demoWrap = document.createElement('div');
+          const backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'v2-btn';
+          backBtn.style.marginBottom = '8px';
+          backBtn.textContent = t('← 返回 Google TPU 3D Torus 官方原图', '← Back to Official Google TPU Diagram');
+          backBtn.addEventListener('click', () => { showOcsDemo = false; mountDiagram(); });
+          const inner = document.createElement('div');
+          atlas.renderDiagram('iso-tpu-torus', inner, { gen: state.isoGen, fault: true });
+          const isoBtn = inner.querySelector('.iso-mode-switch button:nth-child(2)');
+          if (isoBtn) isoBtn.click();
+          demoWrap.append(backBtn, inner);
+          isoMount.replaceChildren(demoWrap);
+          return;
         }
-        atlas.renderDiagram(state.iso, isoMount, {
-          gen: state.isoGen,
-          fault: state.dom === 'tpupod' ? false : false
-        });
+
+        const figNode = atlas.ui?.officialFigure?.(spec.figId, { showCallouts: false, showSource: true });
+        if (figNode) stack.append(figNode);
+        if (state.iso === 'iso-tpu-torus') {
+          const demoRow = document.createElement('div');
+          demoRow.style.display = 'flex';
+          demoRow.style.justifyContent = 'flex-end';
+          const demoBtn = document.createElement('button');
+          demoBtn.type = 'button';
+          demoBtn.className = 'v2-btn';
+          demoBtn.textContent = t('交互演示：OCS 光开关故障绕行 ↗', 'Interactive Demo: OCS Fault Bypass ↗');
+          demoBtn.addEventListener('click', () => { showOcsDemo = true; mountDiagram(); });
+          demoRow.append(demoBtn);
+          stack.append(demoRow);
+        }
+        if (atlas.ui?.termChips && spec.terms?.length) {
+          stack.append(atlas.ui.termChips(spec.terms));
+        }
+        isoMount.replaceChildren(stack);
       };
       mountDiagram();
       isoPanel.append(isoBar, isoMount);
@@ -807,7 +844,7 @@
           const openBtn = document.createElement('button');
           openBtn.type = 'button';
           openBtn.className = 'v2-btn';
-          openBtn.textContent = t('在 4 层硬件图鉴打开整机 ↗', 'Open in 4-Layer Atlas ↗');
+          openBtn.textContent = t('在架构解剖中查看整机 ↗', 'Inspect System in Anatomy ↗');
           openBtn.addEventListener('click', () => ctx.openAtlas({ m: idx }));
           dActions.append(openBtn);
         }

@@ -913,31 +913,31 @@
     return svg;
   }
 
+  const GEN_TERMS = {
+    volta: ['gpc', 'tpc', 'sm', 'tensor-core', 'hbm', 'nvlink'],
+    turing: ['sm', 'tensor-core', 'cuda-core', 'pcie'],
+    ampere: ['gpc', 'sm', 'l2', 'tf32', 'bf16', 'mig', 'cp-async', 'sparsity-24'],
+    hopper: ['gpc', 'tpc', 'sm', 'fp8', 'tma', 'dsm', 'cluster', 'wgmma'],
+    blackwell: ['nv-hbi', 'cowos', 'tmem', 'nvfp4', 'nvl72', 'nvlink-c2c', 'ras'],
+    rubin: ['nv-hbi', 'hbm', 'nvlink', 'nvlink-c2c', 'nvfp4']
+  };
+
   function mountOfficialArchSlot(container, gen, ctx) {
     const t = ctx.t;
     const officialFn = ctx.atlas?.ui?.officialFigure;
 
-    // 1. On Blackwell / Rubin, mount W3's iso-dual-die which pairs the Official Dual-Die Figure
-    //    with a 1-click toggle to the interactive 2.5D CoWoS-L + NV-HBI + HBM schematic.
-    if (gen.id === 'blackwell' || gen.id === 'rubin') {
-      const probe = document.createElement('div');
-      const rendered = ctx.atlas.renderDiagram('iso-dual-die', probe, {
-        gen: gen.id,
-        arch: gen.id,
-        lang: ctx.lang,
-        theme: ctx.theme
-      });
-      if (rendered && !rendered.classList?.contains('v2-diagram-stub')) {
-        container.replaceChildren(probe);
-        return;
-      }
-    }
-
-    // 2. Render verified NVIDIA official architecture figure with click-to-zoom Lightbox.
+    // Directly render verified official NVIDIA diagram (zero abstract 2.5D boxes) + clickable MECE term chips.
     if (typeof officialFn === 'function') {
-      const fig = officialFn(gen.officialFigId, { arch: gen.id, lang: ctx.lang, theme: ctx.theme });
+      const fig = officialFn(gen.officialFigId, { showCallouts: false, showSource: true });
       if (fig instanceof Node) {
-        container.replaceChildren(fig);
+        const stack = document.createElement('div');
+        stack.style.display = 'grid';
+        stack.style.gap = '10px';
+        stack.append(fig);
+        if (ctx.atlas?.ui?.termChips && GEN_TERMS[gen.id]) {
+          stack.append(ctx.atlas.ui.termChips(GEN_TERMS[gen.id]));
+        }
+        container.replaceChildren(stack);
         return;
       }
     }
@@ -1007,13 +1007,13 @@
       const wrap = document.createElement('div');
       wrap.className = 'mod-evo';
 
-      // 1. Module Header + primary jump to Classic Atlas
+      // 1. Module Header + primary jump to Architecture Anatomy
       const atlasBtn = document.createElement('button');
       atlasBtn.type = 'button';
       atlasBtn.className = 'v2-btn v2-btn-primary';
-      atlasBtn.textContent = t(`在经典图鉴中查看 ${gen.arch} ↗`, `Open ${gen.arch} in Atlas ↗`);
+      atlasBtn.textContent = t(`在架构解剖中查看 ${gen.arch} ↗`, `Inspect ${gen.arch} Anatomy ↗`);
       atlasBtn.addEventListener('click', () => {
-        ctx.openAtlas(gen.atlasLink[formKey] || gen.atlasLink.sxm);
+        ctx.openAtlas({ arch: gen.id, layer: 'chip' });
       });
 
       wrap.append(ui.header({

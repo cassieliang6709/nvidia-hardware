@@ -8,12 +8,12 @@
   const CLASSIC_PARAMS = ['m', 'gpu', 'core', 'topic', 'focus'];
 
   const BUILTIN_TABS = [
-    { id: 'atlas', order: 0, label: { zh: '硬件图鉴', en: 'Hardware Atlas' } },
+    { id: 'atlas', order: 0, label: { zh: '架构解剖', en: 'Anatomy' } },
     { id: 'evolution', order: 1, label: { zh: '六代演进', en: '6-Gen Evolution' } },
-    { id: 'precision', order: 2, label: { zh: '精度与 FP4', en: 'Precision & FP4' } },
-    { id: 'roofline', order: 3, label: { zh: '推理经济学', en: 'Roofline & Econ' } },
-    { id: 'scaleup', order: 4, label: { zh: 'Scale-Up 与 MoE', en: 'Scale-Up & MoE' } },
-    { id: 'compare', order: 5, label: { zh: '三家对照与自检', en: '3-Way & Quiz' } }
+    { id: 'precision', order: 2, label: { zh: '精度与 NVFP4', en: 'Precision & NVFP4' } },
+    { id: 'roofline', order: 3, label: { zh: 'Roofline 经济学', en: 'Roofline & Econ' } },
+    { id: 'scaleup', order: 4, label: { zh: '集群与 MoE', en: 'Scale-Up & MoE' } },
+    { id: 'compare', order: 5, label: { zh: '三家对照与快检', en: '3-Way & Quiz' } }
   ];
 
   const DIAGRAM_LABELS = {
@@ -215,7 +215,7 @@
     });
     if (booted) {
       renderModeBar();
-      if (activeView === def.id) mountModuleView(def.id);
+      if (activeView === def.id) setView(def.id, {}, { syncUrl: false });
     }
   }
 
@@ -380,7 +380,7 @@
   }
 
   function updateActiveModule() {
-    if (activeView === 'atlas' || !mountedModuleId) return;
+    if (!mountedModuleId) return;
     const root = document.getElementById('module-root');
     const mod = modules.get(mountedModuleId);
     if (!root) return;
@@ -403,11 +403,11 @@
     activeView = target;
 
     const isAtlas = target === 'atlas';
-    document.body.dataset.view = isAtlas ? 'atlas' : 'module';
-    document.body.dataset.module = isAtlas ? '' : target;
+    document.body.dataset.view = 'module';
+    document.body.dataset.module = target;
 
     const moduleRoot = document.getElementById('module-root');
-    if (moduleRoot) moduleRoot.hidden = isAtlas;
+    if (moduleRoot) moduleRoot.hidden = false;
 
     if (syncUrl) {
       const nextPatch = {};
@@ -416,11 +416,11 @@
         for (const k of (prevMod?.params || [])) nextPatch[k] = null;
       }
       Object.assign(nextPatch, patchParams);
+      nextPatch.lang = getLang();
       if (isAtlas) {
         nextPatch.view = null;
       } else {
         nextPatch.view = target;
-        nextPatch.lang = getLang();
         for (const k of CLASSIC_PARAMS) {
           if (!(k in nextPatch)) nextPatch[k] = null;
         }
@@ -428,20 +428,15 @@
       setParams(nextPatch);
     }
 
-    if (isAtlas) {
-      unmountActiveModule();
-      if (prev !== 'atlas') classicBridge?.onShow?.();
-    } else {
-      classicBridge?.clearFocus?.();
-      mountModuleView(target);
-      window.scrollTo(0, 0);
-    }
+    classicBridge?.clearFocus?.();
+    mountModuleView(target);
+    if (prev !== target) window.scrollTo(0, 0);
     renderModeBar();
   }
 
   function openAtlas(atlasParams = {}) {
     setView('atlas', atlasParams, { syncUrl: true });
-    classicBridge?.applyAtlasParams?.(atlasParams);
+    if (!modules.has('atlas')) classicBridge?.applyAtlasParams?.(atlasParams);
   }
 
   /* -------------------- Shared Lightweight UI Helpers -------------------- */

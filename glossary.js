@@ -1,383 +1,934 @@
-// Plain-language glossary for labels drawn in the four diagrams.
-// Each entry is shown under a diagram only when `match` hits that diagram's visible text.
-// `layers` limits an entry to some plates (system, cpu, gpu, core); omit it to allow all.
-window.NV_GLOSSARY = [
-  // ---------- System ----------
-  {
-    match: /HGX|DGX/,
-    term: 'HGX / DGX',
-    zh: 'HGX 是 NVIDIA 卖给服务器厂商的 8 卡 GPU 底板；DGX 是 NVIDIA 自己装好的整台服务器，里面用的就是 HGX 底板。',
-    en: 'HGX is the 8-GPU baseboard NVIDIA sells to server makers; DGX is NVIDIA\'s own complete server built around that board.'
-  },
-  {
-    match: /NVL72/,
-    term: 'NVL72',
-    zh: '一个机柜里 72 块 GPU 用 NVLink 连成一个整体，任意两块之间都能高速直通，软件上像一台超大 GPU。',
-    en: '72 GPUs in one rack joined by NVLink into a single domain; any two GPUs talk at full speed, so software sees one very large GPU.'
-  },
-  {
-    match: /托盘|tray/i,
-    term: '计算托盘 / 交换托盘',
-    termEn: 'Compute / Switch Tray',
-    zh: '机柜里一层层抽屉式的板子。计算托盘装 CPU 和 GPU，交换托盘装 NVSwitch 芯片，负责把所有 GPU 连起来。',
-    en: 'Drawer-like boards stacked in the rack. Compute trays hold CPUs and GPUs; switch trays hold NVSwitch chips that wire all GPUs together.'
-  },
-  {
-    match: /NVLink(?!-C2C)/,
-    term: 'NVLink',
-    zh: 'NVIDIA 自家的 GPU 之间直连通道，比 PCIe 快一个数量级。后面的数字是代际，例如 NVLink 5 每块 GPU 1.8 TB/s。',
-    en: 'NVIDIA\'s direct GPU-to-GPU link, roughly 10× faster than PCIe. The number is the generation; NVLink 5 gives each GPU 1.8 TB/s.'
-  },
-  {
-    match: /NVSwitch/,
-    term: 'NVSwitch',
-    zh: '专门转发 NVLink 流量的交换芯片。有了它，8 块或 72 块 GPU 都能两两全速互通，不用绕路。',
-    en: 'A switch chip for NVLink traffic. With it, every GPU in an 8- or 72-GPU domain can reach every other GPU at full speed.'
-  },
-  {
-    match: /混合立方体|hybrid cube/i,
-    term: '混合立方体',
-    termEn: 'Hybrid Cube Mesh',
-    zh: 'DGX-1（V100）的连法：8 块 GPU 没有交换芯片，每块只和几块邻居直连，跨远一点的 GPU 要多跳一次。',
-    en: 'DGX-1 (V100) wiring: no switch chip, each of the 8 GPUs links only to a few neighbours, so distant pairs need an extra hop.'
-  },
-  {
-    match: /NVLink-C2C/,
-    term: 'NVLink-C2C',
-    zh: 'Chip-to-Chip，芯片对芯片的直连。把 Grace/Vera CPU 和 GPU 连在一起，900 GB/s，而且双方能直接读写对方的内存。',
-    en: 'Chip-to-chip link joining a Grace/Vera CPU to its GPUs at 900 GB/s, with each side able to read and write the other\'s memory directly.'
-  },
-  {
-    match: /Superchip/,
-    term: 'Superchip',
-    zh: '一块 CPU 加一到两块 GPU 装在同一块板上，用 NVLink-C2C 相连，例如 GH200、GB200。',
-    en: 'One CPU plus one or two GPUs on the same board, joined by NVLink-C2C, e.g. GH200 or GB200.'
-  },
-  {
-    match: /Host|主机侧/,
-    term: 'Host / Device',
-    zh: 'CUDA 里的叫法：Host 指 CPU 和它的内存，Device 指 GPU 和它的显存。程序在 Host 上发命令，在 Device 上算。',
-    en: 'CUDA terms: Host is the CPU and its memory, Device is the GPU and its memory. The host issues work; the device runs it.'
-  },
-  {
-    match: /PCIe/,
-    term: 'PCIe',
-    zh: '电脑里的通用插槽总线，显卡、网卡、硬盘都走它。代数越高越快，PCIe 5 ×16 单向约 64 GB/s，远低于 NVLink。',
-    en: 'The general-purpose expansion bus used by GPUs, NICs and SSDs. Each generation doubles speed; PCIe 5 ×16 is ~64 GB/s each way, far below NVLink.'
-  },
-  {
-    match: /UPI|Infinity|\bIF\b/,
-    term: 'UPI / Infinity Fabric',
-    zh: '双路服务器里两颗 CPU 之间的连线。UPI 是 Intel 的，Infinity Fabric（IF）是 AMD 的。',
-    en: 'The link between the two CPUs in a dual-socket server: UPI on Intel, Infinity Fabric (IF) on AMD.'
-  },
-  {
-    match: /(?<!LP)DDR[45]/,
-    term: 'DDR4 / DDR5',
-    zh: '插在主板上的普通内存条，是 CPU 的主存。DDR5 比 DDR4 带宽更高。',
-    en: 'Standard socketed memory sticks used as CPU main memory. DDR5 has more bandwidth than DDR4.'
-  },
-  {
-    match: /LPDDR5X/,
-    term: 'LPDDR5X',
-    zh: '低功耗内存，直接焊在 CPU 旁边，不能换条。Grace/Vera 用它，省电且带宽高。',
-    en: 'Low-power memory soldered next to the CPU instead of socketed. Grace and Vera use it for high bandwidth at low power.'
-  },
-  {
-    match: /Grace|Vera/,
-    term: 'Grace / Vera',
-    zh: 'NVIDIA 自己设计的 Arm 服务器 CPU。Grace 配 Hopper/Blackwell，Vera 是下一代，配 Rubin。',
-    en: 'NVIDIA\'s own Arm server CPUs. Grace pairs with Hopper/Blackwell; Vera is the next generation, paired with Rubin.'
-  },
-  {
-    match: /Xeon|EPYC|x86/,
-    term: 'x86（Xeon / EPYC）',
-    termEn: 'x86 (Xeon / EPYC)',
-    zh: '传统服务器 CPU 的指令集。Xeon 是 Intel 的，EPYC 是 AMD 的。它们和 GPU 之间只能走 PCIe。',
-    en: 'The instruction set of traditional server CPUs: Intel Xeon and AMD EPYC. They reach the GPU only over PCIe.'
-  },
-  {
-    match: /\bArm\b/,
-    term: 'Arm',
-    zh: '另一种 CPU 指令集，手机芯片都用它。功耗低，NVIDIA 的 Grace/Vera 就是 Arm 架构。',
-    en: 'A CPU instruction set known from phones; power-efficient. NVIDIA\'s Grace and Vera are Arm CPUs.'
-  },
+/* Comprehensive MECE Bilingual AI Hardware Glossary (NVIDIA · Google TPU · Huawei Ascend).
+ * Every term follows a strict 3-line MECE structure:
+ *   1. what  — 1-sentence plain definition
+ *   2. where — exact physical hardware layer
+ *   3. code  — what programmers see / invoke in CUDA, Triton, PTX, XLA, or Ascend C
+ * Backward-compatible `zh`, `en`, and `match` fields are preserved for legacy callers. */
+(() => {
+  'use strict';
 
-  // ---------- CPU ----------
-  {
-    match: /寄存器|Register/,
-    layers: ['cpu'],
-    term: '寄存器',
-    termEn: 'Registers',
-    zh: 'CPU 核里最快、最小的存储，正在计算的数就放在这里。',
-    en: 'The fastest, smallest storage inside a CPU core, holding the values being computed right now.'
-  },
-  {
-    match: /L1|L2|L3/,
-    layers: ['cpu'],
-    term: 'L1 / L2 / L3 缓存',
-    termEn: 'L1 / L2 / L3 Cache',
-    zh: 'CPU 里的几级小而快的存储，用来存刚用过的数据。L1 最快最小，L3 最大，通常所有核共享。',
-    en: 'Small fast memories inside the CPU that keep recently used data. L1 is fastest and smallest; L3 is largest and usually shared by all cores.'
-  },
-  {
-    match: /控制器|Controller/,
-    term: '内存控制器',
-    termEn: 'Memory Controller',
-    zh: 'CPU 里负责和内存条打交道的电路，决定主存能跑多快。',
-    en: 'The circuit in the CPU that talks to the memory chips and sets how fast main memory can run.'
-  },
-  {
-    match: /DMA/,
-    term: 'DMA',
-    zh: 'Direct Memory Access，直接内存访问。数据在主存和显存之间搬运时由专门硬件完成，不占用 CPU。x86 机器上要程序显式发起拷贝。',
-    en: 'Direct Memory Access: dedicated hardware copies data between host and GPU memory without the CPU. On x86 systems the program must request each copy.'
-  },
-  {
-    match: /统一内存|统一地址|Unified/i,
-    term: '统一内存',
-    termEn: 'Unified Memory',
-    zh: 'CPU 和 GPU 看到同一套内存地址，同一个指针两边都能用，不用手动来回拷贝。',
-    en: 'CPU and GPU share one address space, so the same pointer works on both sides without manual copies.'
-  },
-  {
-    match: /缓存一致|coheren/i,
-    term: '缓存一致',
-    termEn: 'Cache Coherence',
-    zh: '一边改了数据，另一边缓存里的旧副本会被硬件自动更新或作废，不会读到过期的值。',
-    en: 'When one side writes data, hardware updates or invalidates stale copies in the other side\'s cache, so nobody reads an outdated value.'
-  },
+  const CATEGORIES = [
+    { id: 'chip', label: { zh: '芯片与系统封装', en: 'Chip, Package & System' }, tone: 'green' },
+    { id: 'core', label: { zh: 'SM 与计算核内部', en: 'SM & Core Microarch' }, tone: 'blue' },
+    { id: 'vendors', label: { zh: 'TPU 与华为昇腾', en: 'Google TPU & Ascend' }, tone: 'purple' },
+    { id: 'compute', label: { zh: '精度与推理指标', en: 'Precision & Inference' }, tone: 'orange' }
+  ];
 
-  {
-    match: /内存通道|通道|channel/i,
-    layers: ['cpu'],
-    term: '内存通道',
-    termEn: 'Memory Channel',
-    zh: 'CPU 和内存之间的一组独立数据线。通道越多，能同时读写的内存条越多，总带宽越高。',
-    en: 'An independent data path between CPU and memory. More channels let more memory sticks work in parallel, raising total bandwidth.'
-  },
-  {
-    match: /根复合体|Root Complex/i,
-    term: 'PCIe 根复合体',
-    termEn: 'PCIe Root Complex',
-    zh: 'CPU 里 PCIe 总线的起点，显卡、网卡都挂在它下面，CPU 通过它和这些设备通信。',
-    en: 'The starting point of the PCIe tree inside the CPU; GPUs and NICs hang off it, and the CPU reaches them through it.'
-  },
-  {
-    match: /Pinned/,
-    term: 'Pinned Memory',
-    zh: '锁页内存。操作系统保证这块主存不会被换到硬盘，DMA 才能直接从里面搬数据到显存，拷贝更快。',
-    en: 'Page-locked host memory the OS will never swap out, so DMA can copy from it straight to the GPU, which makes transfers faster.'
-  },
-  {
-    match: /KV Cache/,
-    term: 'KV Cache',
-    zh: '大模型推理时，把前面每个 token 算过的 Key 和 Value 存起来，生成下一个字时直接复用。上下文越长占用越大，显存放不下时会挪到 CPU 内存。',
-    en: 'During LLM inference, the Keys and Values of earlier tokens are stored and reused for the next token. It grows with context length and can spill to CPU memory.'
-  },
-  // ---------- GPU ----------
-  {
-    match: /\bDie\b/,
-    term: 'Die',
-    zh: '一整块硅片，也就是一颗芯片的计算核心。Blackwell 把两块 Die 封装在一起，当作一块 GPU 用。',
-    en: 'One piece of silicon, the compute heart of a chip. Blackwell packages two dies together and presents them as one GPU.'
-  },
-  {
-    match: /NV-HBI/,
-    term: 'NV-HBI',
-    zh: 'NV High-Bandwidth Interface，Blackwell 两块 Die 之间的连线，10 TB/s，快到软件感觉不到是两块。',
-    en: 'NV High-Bandwidth Interface: the 10 TB/s link between Blackwell\'s two dies, fast enough that software sees a single GPU.'
-  },
-  {
-    match: /\bSM\b/,
-    term: 'SM',
-    zh: 'Streaming Multiprocessor，流多处理器。GPU 的基本计算单元，一块 GPU 有一百多个 SM，每个 SM 里有 CUDA Core、Tensor Core 和自己的高速存储。',
-    en: 'Streaming Multiprocessor, the GPU\'s basic compute block. A GPU has 100+ SMs, each with CUDA Cores, Tensor Cores and its own fast memory.'
-  },
-  {
-    match: /L2/,
-    layers: ['gpu', 'core'],
-    term: 'L2 Cache',
-    zh: '所有 SM 共享的缓存，夹在 SM 和显存之间。命中 L2 就不用去更慢的 HBM 取数据。',
-    en: 'A cache shared by all SMs, sitting between them and DRAM. A hit in L2 avoids a slower trip to HBM.'
-  },
-  {
-    match: /HBM/,
-    term: 'HBM',
-    zh: 'High Bandwidth Memory，高带宽显存。把多层内存芯片叠起来，贴在 GPU 旁边同一封装里，带宽是 GDDR 的几倍。后缀 2、2e、3、3e、4 是代际。',
-    en: 'High Bandwidth Memory: stacked DRAM placed beside the GPU in the same package, several times the bandwidth of GDDR. 2, 2e, 3, 3e, 4 are generations.'
-  },
-  {
-    match: /GDDR/,
-    term: 'GDDR',
-    zh: '显卡常用的显存，一颗颗焊在 GPU 周围的电路板上。比 HBM 便宜，带宽低一些。',
-    en: 'Graphics memory chips soldered around the GPU on the board. Cheaper than HBM, with less bandwidth.'
-  },
-  {
-    match: /ECC/,
-    term: 'ECC',
-    zh: 'Error-Correcting Code，纠错码。显存出现个别位翻转时能自动修正，数据中心长时间运行需要它。',
-    en: 'Error-Correcting Code: fixes occasional flipped bits in memory, needed for long-running datacenter jobs.'
-  },
-  {
-    match: /[TG]B\/s/,
-    term: 'TB/s · GB/s',
-    zh: '带宽单位，每秒能搬多少数据。1 TB/s 约等于 1000 GB/s。',
-    en: 'Bandwidth: how much data moves per second. 1 TB/s is about 1000 GB/s.'
-  },
-  {
-    match: /CUDA/,
-    layers: ['gpu', 'core'],
-    term: 'CUDA Core',
-    zh: '做普通加减乘的计算单元，一次处理一个数。图形、逻辑判断这类一般计算都靠它。',
-    en: 'The unit for ordinary add and multiply, one value at a time. It runs general-purpose work such as graphics and control logic.'
-  },
-  {
-    match: /Tensor(?!\s*Memory)/,
-    layers: ['gpu', 'core'],
-    term: 'Tensor Core',
-    zh: '专门做矩阵乘法的单元，一条指令算一整块小矩阵。大模型训练和推理的算力主要来自它。',
-    en: 'A unit built for matrix multiply: one instruction computes a whole tile. Most AI training and inference throughput comes from it.'
-  },
-  {
-    match: /Transformer Engine/,
-    term: 'Transformer Engine',
-    zh: 'Hopper 开始有的软硬件组合，按每层数值大小自动在 FP8 和 FP16 之间切换，在不明显掉精度的前提下提速。',
-    en: 'Hardware plus software since Hopper that switches each layer between FP8 and FP16 based on its value range, gaining speed with little accuracy loss.'
-  },
-  {
-    match: /FP8/,
-    term: 'FP8',
-    zh: '8 位浮点数。每个数只占 1 字节，比 FP16 省一半显存和带宽，电路更小，同一块芯片能塞下约 2 倍乘法单元。',
-    en: '8-bit floating point: one byte per value, half the memory and bandwidth of FP16, and smaller multiplier circuitry for roughly 2× compute throughput.'
-  },
-  {
-    match: /BF16|bFP16/,
-    term: 'BF16',
-    zh: '16 位脑浮点数（1 位符号 + 8 位指数 + 7 位尾数），占 2 字节。指数位和 FP32 一样宽，动态范围大，能同时装下极小梯度和离群值。',
-    en: '16-bit Brain Float (1 sign + 8 exponent + 7 mantissa), 2 bytes per value. Keeps FP32\'s 8-bit exponent range so both tiny gradients and large outliers fit.'
-  },
-  {
-    match: /INT8/,
-    term: 'INT8',
-    zh: '8 位整数，占 1 字节，范围 -128 到 127（256 个刻度）。乘法电路比浮点小，同面积算力更高（TOPS），但遇离群值容易把小数值四舍五入成 0。',
-    en: '8-bit integer, 1 byte per value (-128 to 127, 256 levels). Smaller multiplier circuits raise throughput (TOPS), but large outliers can round small values to zero.'
-  },
-  {
-    match: /FP4/,
-    term: 'FP4 / NVFP4',
-    zh: '4 位浮点数（E2M1，仅 16 个离散值）。NVFP4 给每连续 16 个数配 1 个 FP8 缩放因子把离群值隔离在小块内。4090（第 4 代 Tensor Core）缺少原生 4 位乘法与块缩放电路，只能软件反量化省显存；5090 / Blackwell（第 5 代）把这套电路焊进硅片，算力做到 FP8 的 2 倍。',
-    en: '4-bit floating point (E2M1, only 16 discrete values). NVFP4 pairs every 16 values with an FP8 block scale to isolate outliers. RTX 4090 (4th-gen Tensor Cores) lacks native FP4 and block-scaling silicon and must software-dequantize (saving VRAM only); RTX 5090 / Blackwell (5th-gen) fuses both in silicon for 2× FP8 throughput.'
-  },
-  {
-    match: /TFLOPS|TOPS|PFLOPS/,
-    term: 'TFLOPS / TOPS / PFLOPS',
-    zh: '算力单位：TFLOPS 是每秒万亿次浮点运算，TOPS 是每秒万亿次整数运算，1 PFLOPS = 1000 TFLOPS。峰值算力 = 核数 × 单核每周期运算次数 × 时钟频率（一次乘加算 2 次）。',
-    en: 'Compute throughput units: TFLOPS (trillion floating-point ops/s), TOPS (trillion integer ops/s), 1 PFLOPS = 1000 TFLOPS. Peak = cores × ops/cycle/core × clock (FMA counts as 2 ops).'
-  },
-  {
-    match: /Decode/,
-    term: 'Decode',
-    zh: '大模型逐个生成 token 的阶段。每生成一个字都要把整套权重读一遍，速度主要看显存带宽，而不是算力。',
-    en: 'The token-by-token generation phase of an LLM. Each token rereads all weights, so speed depends on memory bandwidth more than compute.'
-  },
+  const RAW_TERMS = [
+    /* ==================== 1. CHIP, PACKAGE & SYSTEM ==================== */
+    {
+      id: 'gpc',
+      category: 'chip',
+      term: 'GPC',
+      full: { zh: 'Graphics Processing Cluster · 图形处理簇', en: 'Graphics Processing Cluster' },
+      what: {
+        zh: 'GPU 芯片内部最大的顶层计算分区，由多组 TPC 和数十个 SM 组成（如 GH100 含 8 个 GPC）。',
+        en: 'The largest top-level compute partition inside a GPU die, grouping multiple TPCs and dozens of SMs (e.g., 8 GPCs on GH100).'
+      },
+      where: { zh: '芯片 Die 级（GPU Die → GPC → TPC → SM）', en: 'GPU Die level (Die → GPC → TPC → SM)' },
+      code: {
+        zh: 'Hopper 起 Thread Block Cluster 优先调度在同一个 GPC 内，以启用跨 SM 分布式共享内存（DSM）。',
+        en: 'Since Hopper, a Thread Block Cluster schedules within one GPC to enable low-latency cross-SM Distributed SMEM.'
+      }
+    },
+    {
+      id: 'tpc',
+      category: 'chip',
+      term: 'TPC',
+      full: { zh: 'Texture Processing Cluster · 纹理处理簇', en: 'Texture Processing Cluster' },
+      what: {
+        zh: 'GPC 内的二级硬件模块，通常打包 2 个 SM 及共享的纹理/几何调度前端。',
+        en: 'A sub-cluster inside each GPC that typically pairs 2 SMs with shared texture and front-end scheduling logic.'
+      },
+      where: { zh: '芯片 Die 级（GPC → TPC → 2× SM）', en: 'GPU Die level (GPC → TPC → 2× SMs)' },
+      code: {
+        zh: '良率屏蔽（binning）按 TPC 粒度裁剪，这就是为何 H100 SXM5 启用 132 SM（66 TPC）而非满血 144 SM。',
+        en: 'Die binning disables defective silicon at TPC granularity—explaining why H100 SXM5 exposes 132 SMs (66 TPCs) out of 144.'
+      }
+    },
+    {
+      id: 'sm',
+      category: 'chip',
+      term: 'SM',
+      full: { zh: 'Streaming Multiprocessor · 流多处理器', en: 'Streaming Multiprocessor' },
+      what: {
+        zh: 'GPU 的基本独立多核计算单元，每颗数据中心芯片集成 80–224 个 SM，内含 4 个 SMSP 与片上 SRAM。',
+        en: 'The GPU’s fundamental compute core (80–224 per datacenter GPU), housing 4 sub-partitions plus on-chip SRAM.'
+      },
+      where: { zh: '计算核级（TPC 内部基本单元）', en: 'Core level (building block inside TPC)' },
+      code: {
+        zh: '一个 CUDA Thread Block（CTA）或 Triton Program 独占/常驻在一个 SM 上运行，共享该 SM 的 SMEM 与 TMEM。',
+        en: 'Each CUDA Thread Block (CTA) or Triton program executes on one SM, sharing that SM’s SMEM and TMEM.'
+      }
+    },
+    {
+      id: 'gigathread',
+      category: 'chip',
+      term: 'GigaThread Engine',
+      full: { zh: '全局线程块调度引擎', en: 'Global Thread Block Scheduler' },
+      what: {
+        zh: '整颗 GPU 的硬件总调度器，负责把主机发来的海量线程块分发到空闲 SM，并管理 MIG 硬隔离。',
+        en: 'The GPU-wide hardware work distributor that dispatches incoming thread blocks across free SMs and enforces MIG isolation.'
+      },
+      where: { zh: '芯片 Die 顶层控制前端', en: 'Top-level GPU Die front-end' },
+      code: {
+        zh: '对应 kernel<<<grid, block>>> 启动时 Grid 到所有 SM 的动态派发与持久化 Kernel（Persistent Kernel）波次调度。',
+        en: 'Drives Grid-to-SM dispatch on kernel<<<grid, block>>> launch and controls wave scheduling for persistent kernels.'
+      }
+    },
+    {
+      id: 'l2',
+      category: 'chip',
+      term: 'L2 Cache',
+      full: { zh: '全卡共享二级缓存', en: 'GPU-Wide Shared L2 Cache' },
+      what: {
+        zh: '所有 SM 共享的片上大容量高速缓存（A100 40 MB、H100 50 MB、Blackwell 统一 L2），吸收跨 SM 重复读取。',
+        en: 'Large on-chip cache shared across all SMs (40 MB on A100, 50 MB on H100, unified on Blackwell) capturing cross-SM reuse.'
+      },
+      where: { zh: '芯片 Die 中央交叉开关与 HBM 控制器之间', en: 'Between the GPU crossbar and HBM controllers' },
+      code: {
+        zh: '通过 Swizzle / Group-M 分块调度（Triton grouped GEMM）提高 L2 命中率，或用 cudaAccessPolicyWindow 固定热权重。',
+        en: 'Exploited via grouped/swizzled CTA scheduling in Triton/CUTLASS and cudaAccessPolicyWindow persistence hints.'
+      }
+    },
+    {
+      id: 'hbm',
+      category: 'chip',
+      term: 'HBM3e / HBM4',
+      full: { zh: 'High Bandwidth Memory · 高带宽堆叠显存', en: 'High Bandwidth Memory' },
+      what: {
+        zh: '3D 垂直堆叠 DRAM 通过硅中介层紧贴 GPU Die，提供 3.35–22 TB/s 显存带宽，决定 LLM Decode 速度上限。',
+        en: '3D-stacked DRAM placed beside the GPU die on a silicon interposer, delivering 3.35–22 TB/s that sets LLM decode speed.'
+      },
+      where: { zh: '芯片封装内（CoWoS 中介层上紧邻 Compute Die）', en: 'In-package beside Compute Dies on CoWoS' },
+      code: {
+        zh: '对应 CUDA Global Memory（cudaMalloc）；所有 torch.Tensor 权重与 KV Cache 默认驻留于此，合并访存至关重要。',
+        en: 'Exposed as CUDA Global Memory (cudaMalloc); holds model weights and KV Cache where coalesced loads are critical.'
+      }
+    },
+    {
+      id: 'nv-hbi',
+      category: 'chip',
+      term: 'NV-HBI',
+      full: { zh: 'NV High-Bandwidth Interface · 双芯高带宽桥接', en: 'NV High-Bandwidth Interface' },
+      what: {
+        zh: 'Blackwell / Rubin 两颗光罩极限 Die 之间的 10 TB/s 缓存一致性互连，让双 Die 合并成单颗统一 GPU。',
+        en: 'A 10 TB/s cache-coherent die-to-die bridge joining two reticle-limit Blackwell/Rubin dies into one logical GPU.'
+      },
+      where: { zh: '封装级（两颗 Compute Die 之间，经 CoWoS-L LSI 硅桥）', en: 'Package level (between Compute Die 0 & 1 via CoWoS-L)' },
+      code: {
+        zh: '对 CUDA / PyTorch 完全透明（单张 cuda:0 设备，零 NUMA 切分代码），软件无需把双 Die 当双卡通信。',
+        en: 'Completely transparent to CUDA/PyTorch—exposed as a single cuda:0 device with zero multi-GPU sharding overhead.'
+      }
+    },
+    {
+      id: 'cowos',
+      category: 'chip',
+      term: 'CoWoS-L / CoWoS-S',
+      full: { zh: 'Chip-on-Wafer-on-Substrate · 2.5D 先进封装', en: 'Chip-on-Wafer-on-Substrate 2.5D Packaging' },
+      what: {
+        zh: '台积电 2.5D 封装：CoWoS-S 用整片硅中介层（A100/H100），CoWoS-L 用有机中介层+局部硅桥支撑双光罩大封装（Blackwell）。',
+        en: 'TSMC 2.5D packaging: monolithic silicon interposer (CoWoS-S on H100) vs. local silicon bridges for dual-reticle chips (CoWoS-L on Blackwell).'
+      },
+      where: { zh: '封装基板与 Compute Die / HBM 堆栈之间', en: 'Interposer layer beneath Compute Dies and HBM stacks' },
+      code: {
+        zh: '决定单封装可集成的 HBM 堆栈数（8 叠）与片间带宽上限，直接约束单卡总显存与带宽。',
+        en: 'Sets the physical ceiling on in-package HBM stack count (8×) and die-to-die bandwidth, bounding per-GPU VRAM.'
+      }
+    },
+    {
+      id: 'nvlink',
+      category: 'chip',
+      term: 'NVLink',
+      full: { zh: 'NVIDIA 高速卡间直连总线', en: 'NVIDIA High-Speed GPU Interconnect' },
+      what: {
+        zh: 'GPU 之间的专用点对点高速总线，带宽是 PCIe 的 10–28×（NVLink 4 为 900 GB/s，NVLink 5 达 1.8 TB/s，NVLink 6 达 3.6 TB/s）。',
+        en: 'Dedicated GPU-to-GPU fabric delivering 10–28× PCIe bandwidth (900 GB/s NVLink 4, 1.8 TB/s NVLink 5, 3.6 TB/s NVLink 6).'
+      },
+      where: { zh: '系统与机柜 Scale-Up 互联层', en: 'System / Rack Scale-Up interconnect layer' },
+      code: {
+        zh: '承载 NCCL AllReduce（TP）与 All-to-All（MoE EP）；也支持 CUDA Direct Peer Load/Store（NVSHMEM / SHARP）。',
+        en: 'Carries NCCL AllReduce (TP), All-to-All (MoE EP), and direct GPU peer load/store via NVSHMEM and SHARP.'
+      }
+    },
+    {
+      id: 'nvswitch',
+      category: 'chip',
+      term: 'NVSwitch',
+      full: { zh: 'NVLink 全互联硬件交换芯片', en: 'NVLink Full-Bisection Switch ASIC' },
+      what: {
+        zh: '专用于路由 NVLink 流量并支持网络内规约（SHARP）的交换芯片，把 8 卡或 72 卡连成无阻塞全对等域。',
+        en: 'Hardware switch ASIC routing NVLink traffic with in-network SHARP reductions to form non-blocking 8- to 72-GPU domains.'
+      },
+      where: { zh: 'HGX 底板或 NVL72 机柜中央 9 个交换托盘', en: 'HGX baseboard or 9 center switch trays in NVL72' },
+      code: {
+        zh: '让 NCCL 任意两卡延迟与带宽完全均等，无需按拓扑手写环形分段，且支持单次多播规约（Multicast）。',
+        en: 'Gives uniform all-to-all bandwidth in NCCL and enables hardware multicast AllReduce via NVLS (NVLink SHARP).'
+      }
+    },
+    {
+      id: 'nvlink-c2c',
+      category: 'chip',
+      term: 'NVLink-C2C',
+      full: { zh: 'Chip-to-Chip · CPU-GPU 一致性直连', en: 'Chip-to-Chip Coherent CPU-GPU Link' },
+      what: {
+        zh: '连接 Grace/Vera Arm CPU 与 GPU 的 900 GB/s（Rubin 1.8 TB/s）硬件一致性总线，带宽为 PCIe Gen5 的 7×。',
+        en: '900 GB/s (1.8 TB/s on Rubin) cache-coherent link between Grace/Vera CPUs and GPUs—7× faster than PCIe Gen5.'
+      },
+      where: { zh: 'Superchip 模组内（CPU 与 GPU 之间）', en: 'Inside Grace/Vera Superchip boards' },
+      code: {
+        zh: '统一地址空间（HMM/ATS）：GPU Kernel 可用普通指针直接读 CPU LPDDR5X 中的 KV Cache 或卸载权重，省去显式 cudaMemcpy。',
+        en: 'Unified coherent addressing lets GPU kernels dereference host LPDDR5X pointers directly for KV offload without explicit cudaMemcpy.'
+      }
+    },
+    {
+      id: 'pcie',
+      category: 'chip',
+      term: 'PCIe Gen5',
+      full: { zh: 'Peripheral Component Interconnect Express', en: 'PCI Express Gen5 Host Bus' },
+      what: {
+        zh: 'x86 服务器通用扩展总线，Gen5 ×16 单向 64 GB/s（双向 128 GB/s），用于连接网卡、SSD 或传统 PCIe GPU。',
+        en: 'Standard x86 expansion bus at 64 GB/s unidirectional (128 GB/s bidirectional) for NICs, NVMe, and PCIe GPUs.'
+      },
+      where: { zh: 'Host CPU Root Complex 到 GPU / NIC 之间', en: 'Between Host CPU Root Complex and GPUs/NICs' },
+      code: {
+        zh: '决定 H2D/D2H 拷贝与 CPU Offload 上限；需配合 Pinned Memory（cudaHostAlloc）与异步 Stream 隐藏拷贝耗时。',
+        en: 'Caps H2D/D2H transfers and CPU offload; requires pinned memory (cudaHostAlloc) and async CUDA streams to overlap.'
+      }
+    },
+    {
+      id: 'mig',
+      category: 'chip',
+      term: 'MIG',
+      full: { zh: 'Multi-Instance GPU · 多实例硬件切分', en: 'Multi-Instance GPU' },
+      what: {
+        zh: 'Ampere 起支持把 1 颗 GPU 物理切分为最多 7 个独立实例，各自独占 SM、L2 切片与 HBM 带宽通道。',
+        en: 'Hardware partitioning (Ampere+) splitting 1 GPU into up to 7 isolated instances with dedicated SMs, L2 slices, and HBM.'
+      },
+      where: { zh: '芯片 Die 级（由 GigaThread 与内存控制器硬隔离）', en: 'GPU Die level (enforced by GigaThread & memory crossbar)' },
+      code: {
+        zh: '通过 nvidia-smi mig -cgi / -cci 创建实例，供 Kubernetes/推理服务多租户强隔离部署，零尾延迟干扰。',
+        en: 'Configured via nvidia-smi mig -cgi / -cci so multi-tenant inference pods get hardware QoS isolation.'
+      }
+    },
+    {
+      id: 'decompression',
+      category: 'chip',
+      term: 'Decompression Engine',
+      full: { zh: '硬件解压引擎', en: 'Hardware Decompression Engine' },
+      what: {
+        zh: 'Blackwell 专用硬件解压单元（高达 800 GB/s），支持 LZ4/Snappy/Deflate，把压缩数据直接解包进 HBM。',
+        en: 'Dedicated Blackwell silicon (up to 800 GB/s) decoding LZ4/Snappy/Deflate streams directly into HBM.'
+      },
+      where: { zh: '芯片 Die IO 与内存子系统侧', en: 'GPU Die IO & memory subsystem' },
+      code: {
+        zh: '经 nvCOMP 库调用，加速向量检索、Parquet/数据库分析与压缩 Checkpoint 快速加载，不占 SM 算力。',
+        en: 'Invoked via nvCOMP to accelerate analytics, Parquet scans, and compressed checkpoint loads without burning SM cycles.'
+      }
+    },
+    {
+      id: 'ras',
+      category: 'chip',
+      term: 'RAS Engine',
+      full: { zh: 'Reliability, Availability & Serviceability · 预测性可靠性引擎', en: 'Reliability, Availability & Serviceability Engine' },
+      what: {
+        zh: 'Blackwell 起内置的专用芯片健康监测微控制器，实时做片内自检与故障预测，保障万卡训练不中断。',
+        en: 'Dedicated on-chip reliability controller (Blackwell+) running live diagnostics and fault prediction for large clusters.'
+      },
+      where: { zh: '芯片 Die 基础设施控制面', en: 'GPU Die management & telemetry plane' },
+      code: {
+        zh: '对接 DCGM 与 Slurm 节点巡检，在静音数据损坏（SDC）或 HBM 降级发生前提前隔离故障托盘并热切 Checkpoint。',
+        en: 'Feeds DCGM and cluster schedulers to detect silent data corruption (SDC) and drain failing trays before job crashes.'
+      }
+    },
+    {
+      id: 'nvl72',
+      category: 'chip',
+      term: 'NVL72',
+      full: { zh: '72-GPU 单机柜 NVLink 超节点', en: '72-GPU Single-Rack NVLink Domain' },
+      what: {
+        zh: '18 个计算托盘（36 Grace + 72 Blackwell）与 9 个 NVSwitch 托盘经铜缆背板全互联，聚合 130 TB/s 单 Scale-Up 域。',
+        en: '18 compute trays (36 Grace + 72 Blackwell) wired via 9 NVSwitch trays over copper backplane into one 130 TB/s domain.'
+      },
+      where: { zh: '整机柜级（Rack-Scale Supernode）', en: 'Rack-scale supernode level' },
+      code: {
+        zh: '让万亿参数 MoE 推理把 EP=72 锁在一个无阻塞铜缆域内，彻底避开跨机柜 InfiniBand 带宽悬崖。',
+        en: 'Keeps EP=72 All-to-All inside one copper domain so trillion-parameter MoE decode avoids cross-rack InfiniBand cliffs.'
+      }
+    },
 
-  // ---------- SM core ----------
-  {
-    match: /FP32/,
-    term: 'FP32',
-    zh: '32 位浮点数，也叫单精度。CUDA Core 的标准计算格式，精度高但占空间大。',
-    en: '32-bit floating point (single precision), the standard format on CUDA Cores: accurate but large.'
-  },
-  {
-    match: /\bW?MMA\b|WGMMA|tcgen05/,
-    term: 'WMMA / MMA / WGMMA / tcgen05',
-    zh: '各代 Tensor Core 的矩阵乘指令。Volta 的 WMMA 和 Ampere 的 MMA 由一个 warp 共同发出；Hopper 的 WGMMA 由 4 个 warp 一起发出，并且异步执行；Blackwell 的 tcgen05 只需一个线程发出，结果直接写进 TMEM。',
-    en: 'Tensor Core matrix instructions by generation. Volta WMMA and Ampere MMA are issued by one warp; Hopper WGMMA by a group of 4 warps, asynchronously; Blackwell tcgen05 is issued by a single thread and writes results into TMEM.'
-  },
-  {
-    match: /Sub-core/,
-    term: 'Sub-core',
-    zh: '一个 SM 被分成 4 个子核，每个子核有自己的调度器、寄存器和计算单元，可以同时各干各的。',
-    en: 'An SM is split into 4 sub-cores, each with its own scheduler, registers and execution units, running independently.'
-  },
-  {
-    match: /Warp/,
-    term: 'Warp 调度',
-    termEn: 'Warp Scheduler',
-    zh: 'GPU 把 32 个线程编成一组，叫 warp，同组线程执行同一条指令。调度器每个周期挑一个准备好的 warp 发出指令。',
-    en: 'GPUs group 32 threads into a warp that runs the same instruction. Each cycle the scheduler issues an instruction from a warp that is ready.'
-  },
-  {
-    match: /\bRF\b|Register File/,
-    term: 'RF',
-    zh: 'Register File，寄存器堆。每个线程私有的最快存储，计算时数据都要先进到这里。',
-    en: 'Register File: the fastest storage, private to each thread. Operands must be here before most instructions can use them.'
-  },
-  {
-    match: /SFU/,
-    term: 'SFU',
-    zh: 'Special Function Unit，特殊函数单元。专门算 sin、cos、开方、倒数、指数这类复杂函数。',
-    en: 'Special Function Unit: computes complex functions such as sin, cos, square root, reciprocal and exponent.'
-  },
-  {
-    match: /EX2/,
-    term: 'EX2',
-    zh: 'SFU 的一条指令，算 2 的 x 次方。Softmax 里的 e^x 最终都会换算成 EX2，B300 专门提高了它的吞吐。',
-    en: 'An SFU instruction computing 2^x. The e^x in Softmax is lowered to EX2, and B300 raises its throughput for inference.'
-  },
-  {
-    match: /LD\/ST/,
-    term: 'LD/ST',
-    zh: 'Load/Store，访存单元。负责把数据从显存或缓存读进寄存器（Load），再把结果写回去（Store）。',
-    en: 'Load/Store unit: reads data from memory or cache into registers (load) and writes results back (store).'
-  },
-  {
-    match: /SMEM|Shared Memory/,
-    term: 'L1 / SMEM',
-    zh: 'SM 里的一块高速片上存储，可以按比例分成两部分：L1 缓存由硬件自动管理，Shared Memory 由程序员自己决定放什么，同一线程块里的线程都能读写。',
-    en: 'Fast on-chip memory in each SM, split between L1 cache (managed by hardware) and Shared Memory (managed by the programmer, shared by a thread block).'
-  },
-  {
-    match: /TMEM/,
-    term: 'TMEM',
-    zh: 'Tensor Memory，张量内存。Blackwell 新增，每个 SM 256 KB，专门放 Tensor Core 的累加结果，不再占用寄存器。',
-    en: 'Tensor Memory, new in Blackwell: 256 KB per SM that holds Tensor Core accumulators so they no longer occupy registers.'
-  },
-  {
-    match: /TMA/,
-    term: 'TMA',
-    zh: 'Tensor Memory Accelerator，张量搬运引擎。Hopper 起新增，一条指令就把一整块数据从显存搬进 Shared Memory，线程不用逐个地址去搬。',
-    en: 'Tensor Memory Accelerator, from Hopper: one instruction copies a whole tile from global memory into Shared Memory, so threads skip per-address loads.'
-  },
-  {
-    match: /Cluster/,
-    term: 'Cluster',
-    zh: 'Thread Block Cluster，线程块簇。Hopper 起可以把相邻几个 SM 上的线程块编成一组，协同工作。',
-    en: 'Thread Block Cluster, from Hopper: thread blocks on neighbouring SMs are grouped to work together.'
-  },
-  {
-    match: /Dist SMEM|Distributed/,
-    term: 'Dist SMEM',
-    zh: 'Distributed Shared Memory，分布式共享内存。同一个 Cluster 里的线程块可以直接读写彼此 SM 上的 Shared Memory。',
-    en: 'Distributed Shared Memory: thread blocks in the same cluster can read and write each other\'s Shared Memory directly.'
-  },
-  {
-    match: /cp\.async/,
-    term: 'cp.async',
-    zh: 'Ampere 加入的异步拷贝指令。数据从显存直接进 Shared Memory，不经过寄存器，线程发完指令可以先去算别的。',
-    en: 'Async copy instruction added in Ampere: data goes from global memory straight into Shared Memory, skipping registers, while threads keep computing.'
-  },
-  {
-    match: /LDG\s*\/\s*STS/,
-    term: 'LDG / STS',
-    zh: 'Volta 时代的老办法：先用 LDG 把数据从显存读进寄存器，再用 STS 写进 Shared Memory，要多绕一趟寄存器。',
-    en: 'The Volta-era path: LDG loads from global memory into registers, then STS stores into Shared Memory, an extra trip through registers.'
-  },
-  {
-    match: /Global Mem/,
-    term: 'Global Memory',
-    zh: 'GPU 的显存（HBM 或 GDDR），所有 SM 的所有线程都能访问，容量最大，也最慢。',
-    en: 'The GPU\'s DRAM (HBM or GDDR), visible to every thread on every SM; largest and slowest.'
-  }
-];
+    /* ==================== 2. SM & CORE MICROARCHITECTURE ==================== */
+    {
+      id: 'smsp',
+      category: 'core',
+      term: 'SMSP',
+      full: { zh: 'SM Sub-Partition · SM 子分区（1 SM = 4 SMSP）', en: 'SM Sub-Partition (4 per SM)' },
+      what: {
+        zh: '每个 SM 内部对称划分为 4 个独立子核，各自拥有 Warp 调度器、寄存器堆、CUDA Core 和 Tensor Core。',
+        en: 'Each SM splits into 4 symmetric processing blocks, each with its own Warp Scheduler, Register File, CUDA Cores, and Tensor Core.'
+      },
+      where: { zh: 'SM 内部（1 SM = 4 × SMSP）', en: 'Inside every SM (1 SM = 4 × SMSPs)' },
+      code: {
+        zh: '至少需要 4 个活跃 Warp/Block（即 ≥128 线程）才能喂满单个 SM 的 4 个 SMSP 发射槽。',
+        en: 'At least 4 active warps per block (≥128 threads) are required to saturate all 4 SMSP issue pipelines in one SM.'
+      }
+    },
+    {
+      id: 'warp-scheduler',
+      category: 'core',
+      term: 'Warp Scheduler',
+      full: { zh: '线程束调度器', en: 'Hardware Warp Scheduler' },
+      what: {
+        zh: '每个周期从就绪 Warp 池里选出 1 个 32 线程束发射指令，靠零开销上下文切换隐藏 HBM 访存延迟。',
+        en: 'Picks a ready 32-thread warp every cycle to issue instructions, hiding memory latency via zero-overhead context switching.'
+      },
+      where: { zh: '每个 SMSP 前端（每 SM 共 4 个）', en: 'Front-end of each SMSP (4 per SM)' },
+      code: {
+        zh: '对应 Nsight Compute 中的 Warp Stall 指标；提高 Occupancy 或用软件流水预取可消除 Long Scoreboard 停顿。',
+        en: 'Directly visible as Warp Stall reasons in Nsight Compute; raised occupancy and prefetch pipelining eliminate scoreboard stalls.'
+      }
+    },
+    {
+      id: 'dispatch-unit',
+      category: 'core',
+      term: 'Dispatch Unit',
+      full: { zh: '指令派发单元', en: 'Instruction Dispatch Unit' },
+      what: {
+        zh: '紧接在 Warp Scheduler 之后，把解码后的指令路由到对应的 CUDA Core、Tensor Core、SFU 或 LD/ST 管线。',
+        en: 'Sits behind each Warp Scheduler to route decoded warp instructions into CUDA, Tensor, SFU, or LD/ST pipelines.'
+      },
+      where: { zh: '每个 SMSP 内，位于 Warp Scheduler 与 Register File 之间', en: 'Inside each SMSP between Warp Scheduler and Register File' },
+      code: {
+        zh: '当寄存器 Bank Conflict 或执行单元端口占满时会触发 Dispatch Stall，需用寄存器重排或循环展开缓解。',
+        en: 'Port contention or register bank conflicts show up as dispatch stalls, mitigated by loop unrolling and instruction scheduling.'
+      }
+    },
+    {
+      id: 'rf',
+      category: 'core',
+      term: 'Register File (RF)',
+      full: { zh: '片上寄存器堆（256 KB / SM）', en: 'On-Chip Register File (256 KB/SM)' },
+      what: {
+        zh: 'GPU 速度最快、每个线程私有的片上存储（4×64 KB/SM），所有标量运算操作数都必须先就位于此。',
+        en: 'Fastest thread-private on-chip storage (4×64 KB per SM) holding active operands for scalar and address instructions.'
+      },
+      where: { zh: '每个 SMSP 内部（64 KB × 4 = 256 KB/SM）', en: 'Inside each SMSP (64 KB × 4 = 256 KB/SM)' },
+      code: {
+        zh: '单线程最多用 255 个 32-bit 寄存器；超限会溢出到极慢的 Local Memory（HBM），可用 __launch_bounds__ 或 TMEM 缓解。',
+        en: 'Capped at 255 32-bit registers/thread; exceeding it spills to slow HBM local memory—controlled via __launch_bounds__ or TMEM.'
+      }
+    },
+    {
+      id: 'cuda-core',
+      category: 'core',
+      term: 'CUDA Core',
+      full: { zh: 'SIMT 标量/矢量运算单元（FP32 / INT32 / FP64）', en: 'SIMT Scalar ALU (FP32 / INT32 / FP64)' },
+      what: {
+        zh: '执行单元素 FMA、地址计算、分支判断、激活函数（SiLU/GELU）和归一化（RMSNorm）的通用算术管线。',
+        en: 'General-purpose arithmetic lanes executing per-thread FMA, address math, activations (SiLU/GELU), and norms.'
+      },
+      where: { zh: '每个 SMSP 内部执行阵列', en: 'Execution array inside each SMSP' },
+      code: {
+        zh: 'CUDA/Triton 中除矩阵乘（tl.dot / mma）外的逐元素代码与指针算术均落在 CUDA Core 上。',
+        en: 'All elementwise ops and pointer arithmetic outside matrix-multiply (tl.dot / mma) execute on CUDA Cores.'
+      }
+    },
+    {
+      id: 'tensor-core',
+      category: 'core',
+      term: 'Tensor Core',
+      full: { zh: '矩阵乘加专用引擎（WMMA / WGMMA / tcgen05）', en: 'Dedicated Matrix Multiply-Accumulate Engine' },
+      what: {
+        zh: '单条指令完成整块矩阵乘加 D = A×B + C，避免标量寄存器堆多路选通吞掉 7/8 芯片面积，贡献 95%+ AI 算力。',
+        en: 'Computes whole-tile D = A×B + C in one instruction, amortizing register mux area and delivering 95%+ of AI FLOPS.'
+      },
+      where: { zh: '每个 SMSP 内部（每 SM 共 4 颗 Tensor Core）', en: 'Inside each SMSP (4 Tensor Cores per SM)' },
+      code: {
+        zh: '通过 cuBLAS/CUTLASS、Triton tl.dot 或 PTX mma / wgmma.mma_async / tcgen05.mma 显式触发。',
+        en: 'Invoked via cuBLAS/CUTLASS, Triton tl.dot, or PTX mma / wgmma.mma_async / tcgen05.mma.'
+      }
+    },
+    {
+      id: 'sfu',
+      category: 'core',
+      term: 'SFU',
+      full: { zh: 'Special Function Unit · 特殊函数单元', en: 'Special Function Unit' },
+      what: {
+        zh: '专门硬件加速指数（EX2）、倒数（RCP）、平方根倒数（RSQRT）和三角函数的专用单元，是 FlashAttention Softmax 的关键瓶颈。',
+        en: 'Dedicated hardware for exp2 (EX2), reciprocal, rsqrt, and trig—often the rate-limiter in FlashAttention Softmax.'
+      },
+      where: { zh: '每个 SMSP 底部执行单元侧', en: 'Execution cluster inside each SMSP' },
+      code: {
+        zh: 'CUDA 中 __expf() / rsqrtf() 映射到 SFU 的 MUFU.EX2；Blackwell Ultra（B300）专门翻倍了 EX2 吞吐。',
+        en: 'CUDA __expf() / rsqrtf() lowers to MUFU.EX2 on SFU; Blackwell Ultra (B300) doubles EX2 throughput specifically for attention.'
+      }
+    },
+    {
+      id: 'ldst',
+      category: 'core',
+      term: 'LD/ST',
+      full: { zh: 'Load / Store Unit · 访存单元', en: 'Load / Store Unit' },
+      what: {
+        zh: '负责计算有效内存地址、合并同一 Warp 32 个线程的访问事务，并在寄存器与 L1/SMEM/HBM 之间搬运数据。',
+        en: 'Computes addresses, coalesces 32-thread warp transactions, and moves values between registers and L1/SMEM/HBM.'
+      },
+      where: { zh: '每个 SMSP 内，连接 RF 与 L1/SMEM 交叉开关', en: 'Inside each SMSP between RF and L1/SMEM' },
+      code: {
+        zh: '编写 128-bit 向量化访存（float4 / ld.global.v4）并保持连续线程读连续地址，可最大化 LD/ST 合并效率。',
+        en: 'Vectorized 128-bit loads (float4) across contiguous threads maximize coalescing and minimize LD/ST transactions.'
+      }
+    },
+    {
+      id: 'tmem',
+      category: 'core',
+      term: 'TMEM',
+      full: { zh: 'Tensor Memory · Blackwell 256 KB 专用张量内存', en: 'Tensor Memory (256 KB/SM on Blackwell)' },
+      what: {
+        zh: 'Blackwell 新增的专用片上 SRAM（每 SMSP 64 KB，全 SM 256 KB），专门存放第 5 代 Tensor Core 矩阵累加结果。',
+        en: 'Blackwell’s dedicated on-chip SRAM (64 KB/SMSP, 256 KB/SM) storing 5th-gen Tensor Core GEMM accumulators.'
+      },
+      where: { zh: 'Blackwell / Rubin SM 内，位于 Register File 与 Tensor Core 之间', en: 'Inside Blackwell/Rubin SMs between RF and Tensor Cores' },
+      code: {
+        zh: '通过 PTX tcgen05.alloc / tcgen05.mma / tcgen05.ld 使用，把大 tile 累加移出 RF，彻底解决 Hopper 寄存器溢出难题。',
+        en: 'Managed via PTX tcgen05.alloc / tcgen05.mma / tcgen05.ld to keep large accumulators off the Register File.'
+      }
+    },
+    {
+      id: 'smem',
+      category: 'core',
+      term: 'SMEM / L1 Cache',
+      full: { zh: 'Shared Memory & L1 合并片上高速池', en: 'Unified Shared Memory & L1 Data Cache' },
+      what: {
+        zh: '每颗 SM 共享的一块高速 SRAM（Hopper/Blackwell 为 256 KB，其中 SMEM 最高 228 KB），供同一线程块内协作复用。',
+        en: 'Fast per-SM SRAM pool (256 KB on Hopper/Blackwell, up to 228 KB SMEM) shared by all threads in a Thread Block.'
+      },
+      where: { zh: '每个 SM 底部，为 4 个 SMSP 共享', en: 'Shared across all 4 SMSPs at the base of each SM' },
+      code: {
+        zh: 'CUDA __shared__ / Triton 自动分块落在这里；需按 32-Bank 交错（Swizzle）排布避免 Bank Conflict。',
+        en: 'Allocated via CUDA __shared__ or Triton tiles; swizzled layouts prevent 32-bank conflicts during matrix loads.'
+      }
+    },
+    {
+      id: 'tma',
+      category: 'core',
+      term: 'TMA',
+      full: { zh: 'Tensor Memory Accelerator · 硬件张量搬运引擎', en: 'Tensor Memory Accelerator' },
+      what: {
+        zh: 'Hopper 起新增的独立异步 DMA 引擎，单线程发一条指令即可搬运 1D–5D 多维张量块并自动做越界填零与 Swizzle。',
+        en: 'Hardware async DMA unit (Hopper+) copying 1D–5D tensor tiles with automatic bounds padding and swizzling from a single thread.'
+      },
+      where: { zh: '每个 SM 入口（Global/L2 与 SMEM 之间）', en: 'SM entry path between Global/L2 and SMEM' },
+      code: {
+        zh: 'PTX cp.async.bulk.tensor + mbarrier；释放整条 Warp 的地址计算算力，支撑 Warp Specialization（生产者/消费者分工）。',
+        en: 'PTX cp.async.bulk.tensor + mbarrier; frees warps from index math and enables producer/consumer Warp Specialization.'
+      }
+    },
+    {
+      id: 'dsm',
+      category: 'core',
+      term: 'DSM',
+      full: { zh: 'Distributed Shared Memory · 跨 SM 分布式共享内存', en: 'Distributed Shared Memory' },
+      what: {
+        zh: 'Hopper 起允许同一 Thread Block Cluster 内的不同 SM 通过片上专用网络直接互相读写对方的 SMEM，不绕路 L2/HBM。',
+        en: 'Lets SMs within the same Thread Block Cluster directly load/store each other’s SMEM over on-chip SM-to-SM links.'
+      },
+      where: { zh: '同一 GPC 内部相邻 SM 的 SMEM 互连层', en: 'SM-to-SM crossbar within one GPC' },
+      code: {
+        zh: '配合 TMA Multicast 广播同一份权重块到多个 CTA，或用 cluster.map_shared_rank() 做片上跨 Block 规约。',
+        en: 'Used with TMA multicast to broadcast shared weight tiles or cluster.map_shared_rank() for on-chip cross-CTA reductions.'
+      }
+    },
+    {
+      id: 'cluster',
+      category: 'core',
+      term: 'Thread Block Cluster',
+      full: { zh: '线程块簇（CUDA 层级：Grid → Cluster → CTA）', en: 'Thread Block Cluster' },
+      what: {
+        zh: 'Hopper 在 Grid 与 Thread Block 之间新增的硬件同步层级，保证簇内多个 CTA 同时驻留在同一 GPC 协同工作。',
+        en: 'Hardware execution level inserted between Grid and Thread Block (Hopper+), co-scheduling CTAs inside one GPC.'
+      },
+      where: { zh: 'GPC 内多颗协同 SM', en: 'Multiple co-scheduled SMs inside one GPC' },
+      code: {
+        zh: '用 __cluster_dims__(2,1,1) 启动；Blackwell 的 2-CTA tcgen05.mma 正是靠 2 个 CTA 拼出更大矩阵分块。',
+        en: 'Launched via __cluster_dims__(2,1,1); Blackwell’s 2-CTA tcgen05.mma fuses two CTAs into one larger GEMM tile.'
+      }
+    },
+    {
+      id: 'cp-async',
+      category: 'core',
+      term: 'cp.async',
+      full: { zh: 'Ampere 异步全局到共享内存拷贝', en: 'Ampere Async Global-to-SMEM Copy' },
+      what: {
+        zh: 'Ampere 新增指令，让数据从 Global/L2 绕过寄存器堆直达 SMEM，取代 Volta 笨重的 LDG → RF → STS 两步搬运。',
+        en: 'Ampere instruction streaming Global/L2 bytes straight into SMEM bypassing RF, replacing Volta’s LDG→RF→STS path.'
+      },
+      where: { zh: 'Global/L2 到 SMEM 的异步流水通路', en: 'Async path from Global/L2 into SMEM' },
+      code: {
+        zh: 'CUTLASS 2.x 与 FlashAttention-2 的核心多级预取原语（cp.async.cg.shared.global），用于隐藏 HBM 延迟。',
+        en: 'Core multi-stage prefetch primitive (cp.async.cg.shared.global) powering CUTLASS 2.x and FlashAttention-2.'
+      }
+    },
+    {
+      id: 'wgmma',
+      category: 'core',
+      term: 'WGMMA / tcgen05',
+      full: { zh: '异步矩阵乘加指令（Hopper 4-Warp / Blackwell 单线程）', en: 'Async Tensor Core MMA Instructions' },
+      what: {
+        zh: 'Hopper WGMMA 由 4 个 Warp 异步发起直接从 SMEM 读数；Blackwell tcgen05 只需单线程发起且支持 2-CTA 协作写 TMEM。',
+        en: 'Hopper WGMMA issues 4-warp async GEMM directly from SMEM; Blackwell tcgen05 issues from 1 thread into TMEM with 2-CTA support.'
+      },
+      where: { zh: 'Tensor Core 指令发射与累加管线', en: 'Tensor Core issue & accumulation pipeline' },
+      code: {
+        zh: '对应 CUTLASS 3.x / 4.x 与 FlashAttention-3/4 内核主循环，把矩阵乘与 Softmax / TMA 搬运彻底重叠。',
+        en: 'Backbone of CUTLASS 3.x/4.x and FlashAttention-3/4 mainloops, overlapping GEMM with TMA loads and Softmax.'
+      }
+    },
+
+    /* ==================== 3. GOOGLE TPU & HUAWEI ASCEND ==================== */
+    {
+      id: 'mxu',
+      category: 'vendors',
+      term: 'MXU',
+      full: { zh: 'Matrix Multiply Unit · TPU 脉动阵列', en: 'TPU Systolic Matrix Multiply Unit' },
+      what: {
+        zh: 'Google TPU 的核心超大脉动阵列（128×128，TPU v6e/v7 翻倍至 256×256），数据在乘加网格间按拍流动无需反复读寄存器。',
+        en: 'Google TPU’s giant systolic array (128×128, doubled to 256×256 on v6e/v7) streaming activations across MACs with minimal register traffic.'
+      },
+      where: { zh: 'TPU TensorCore 内部（每核 2–4 个 MXU）', en: 'Inside each TPU TensorCore (2–4 MXUs/core)' },
+      code: {
+        zh: 'XLA 编译器自动把 jax.numpy.einsum / dot 切成 128/256 对齐分块喂给 MXU；张量维度须尽量为 128 倍数避免填充浪费。',
+        en: 'XLA tiles jax.numpy.dot into 128/256-aligned blocks for MXU; padding dimensions to multiples of 128 avoids utilization loss.'
+      }
+    },
+    {
+      id: 'vpu',
+      category: 'vendors',
+      term: 'VPU',
+      full: { zh: 'Vector Processing Unit · TPU 矢量单元', en: 'TPU Vector Processing Unit' },
+      what: {
+        zh: '与 MXU 并行工作的宽 SIMD 矢量单元（8×128 通道），专门处理 Softmax、LayerNorm、激活函数与逐元素算子。',
+        en: 'Wide SIMD vector unit (8×128 lanes) running alongside MXU for Softmax, LayerNorm, activations, and elementwise ops.'
+      },
+      where: { zh: 'TPU TensorCore 内，与 VMEM 直连', en: 'Inside each TPU TensorCore beside VMEM' },
+      code: {
+        zh: 'XLA 算子融合把逐元素后处理粘在 MXU 输出后直接进 VPU；Pallas Kernel 中用 jnp 矢量原语显式编写。',
+        en: 'XLA fuses epilogues directly onto VPU right after MXU; explicitly programmable via Pallas vector primitives.'
+      }
+    },
+    {
+      id: 'vmem',
+      category: 'vendors',
+      term: 'VMEM',
+      full: { zh: 'Vector Memory · TPU 无 Cache 显式片上 SRAM', en: 'TPU Cacheless Explicit Vector Memory' },
+      what: {
+        zh: 'TPU 核内超大软件托管片上 SRAM（数拾 MB），彻底省去硬件隐式 L1/L2 Cache 与标签电路，全部靠编译器静态调度。',
+        en: 'Large software-managed on-chip SRAM (tens of MB) with zero hardware cache tags—statically scheduled by the XLA compiler.'
+      },
+      where: { zh: 'TPU TensorCore 内部（HBM 与 MXU/VPU 之间）', en: 'Inside TPU TensorCore between HBM and MXU/VPU' },
+      code: {
+        zh: 'Pallas 中通过 BlockSpec 声明 HBM↔VMEM 切块与双缓冲 DMA，性能确定性极高、无硬件缓存抖动。',
+        en: 'Controlled via Pallas BlockSpec for explicit HBM↔VMEM double-buffered DMA, yielding deterministic performance.'
+      }
+    },
+    {
+      id: 'sparsecore',
+      category: 'vendors',
+      term: 'SparseCore',
+      full: { zh: 'TPU 稀疏嵌入与 MoE 路由专核', en: 'TPU Dedicated Sparse Accelerator' },
+      what: {
+        zh: 'TPU v5p / v7 集成的独立稀疏数据流处理器，专门处理极低算术强度的 Embedding 查表与 MoE Token 路由重排。',
+        en: 'Dedicated dataflow cores on TPU v5p/v7 offloading irregular Embedding lookups and MoE token routing/scatter.'
+      },
+      where: { zh: 'TPU 封装内（如 TPU v7 Ironwood 含 4 颗 SparseCore）', en: 'On-package beside TensorCores (4× on TPU v7 Ironwood)' },
+      code: {
+        zh: '释放主 TensorCore 专心跑稠密矩阵乘，通过 JAX SparseCore API 接管推荐/MoE All-to-All 稀疏重排。',
+        en: 'Frees TensorCores for dense GEMM while handling irregular MoE gather/scatter and embedding tables via JAX APIs.'
+      }
+    },
+    {
+      id: 'ici',
+      category: 'vendors',
+      term: 'ICI',
+      full: { zh: 'Inter-Chip Interconnect · TPU 芯片直连网', en: 'TPU Inter-Chip Interconnect' },
+      what: {
+        zh: 'TPU 芯片间免交换机 6 邻居直连高速网（TPU v7 达 1.2 TB/s），把数千颗芯片直接拼成 3D Torus 立方体。',
+        en: 'Switchless 6-neighbor chip-to-chip links (1.2 TB/s on TPU v7) wiring thousands of chips into a 3D Torus.'
+      },
+      where: { zh: 'TPU Pod Scale-Up 互连层（X/Y/Z 三维直连）', en: 'TPU Pod Scale-Up mesh (X/Y/Z neighbor links)' },
+      code: {
+        zh: 'XLA GSPMD / ShardMap 自动把 AllReduce、AllGather 与 ReduceScatter 映射到 3D 环面三轴并行通信。',
+        en: 'XLA GSPMD / shard_map maps AllReduce, AllGather, and ReduceScatter across all three torus axes concurrently.'
+      }
+    },
+    {
+      id: 'ocs',
+      category: 'vendors',
+      term: 'OCS',
+      full: { zh: 'Optical Circuit Switch · MEMS 光学电路交换机', en: 'Optical Circuit Switch' },
+      what: {
+        zh: 'TPU v4/v5p/v7 Pod 边界的可重构微镜光开关，零光电转换延迟，支持按作业形态动态重构拓扑并毫秒级绕过故障立方体。',
+        en: 'Reconfigurable MEMS mirror optical switch on TPU pods that reshapes 3D Torus topology and routes around faulty cubes live.'
+      },
+      where: { zh: 'TPU 4×4×4（64 芯）立方体边界互连层', en: 'Between 4×4×4 (64-chip) TPU cubes at Pod scale' },
+      code: {
+        zh: '让单 Pod 扩展到 8,960–9,216 芯同时保持高可用，故障切走坏块后 XLA 作业无需整集群报废重启。',
+        en: 'Enables 8,960–9,216-chip pods to bypass failed cubes cleanly without tearing down entire frontier training runs.'
+      }
+    },
+    {
+      id: 'dcn',
+      category: 'vendors',
+      term: 'DCN',
+      full: { zh: 'Data Center Network · TPU 跨 Slice 以太网', en: 'Data Center Network (TPU Scale-Out)' },
+      what: {
+        zh: '连接多个独立 TPU Slice（Pod 切片）的外部数据中心网络，带宽远低于内部 ICI，相当于 GPU 集群的 Scale-Out。',
+        en: 'Scale-Out Ethernet fabric linking separate TPU slices; far lower bandwidth than internal ICI.'
+      },
+      where: { zh: 'TPU Slice 之外（跨 Pod / 多 Slice 互联）', en: 'Outside TPU Slices (cross-slice Scale-Out)' },
+      code: {
+        zh: '多切片训练（Multislice）只把低频数据并行梯度同步（DP）放 DCN，把高频 TP/EP 严锁在 ICI 内部。',
+        en: 'Multislice training restricts DCN to low-frequency Data Parallelism while keeping TP/EP strictly inside ICI.'
+      }
+    },
+    {
+      id: 'aic',
+      category: 'vendors',
+      term: 'AIC (AI Cube)',
+      full: { zh: '昇腾达芬奇矩阵计算核', en: 'Ascend Da Vinci AI Cube Core' },
+      what: {
+        zh: '华为昇腾 910B/910C 达芬奇架构中专做 16×16 矩阵乘的独立核（单 Die 24 颗 AIC），与矢量核物理分离。',
+        en: 'Dedicated 16×16 matrix-multiply core in Huawei Ascend 910B/910C (24 AICs per die), physically separated from vector cores.'
+      },
+      where: { zh: '昇腾计算 Die 内（24 AIC + 48 AIV 分离架构）', en: 'Inside Ascend Compute Die (24 AIC + 48 AIV split)' },
+      code: {
+        zh: 'Ascend C 融合算子需用 CrossCoreSetFlag / WaitFlag 协调 AIC 与 AIV，并通过 L0A/L0B→L0C 喂数（910C 单 Die 实测 232–248 TFLOPS）。',
+        en: 'Ascend C fused kernels sync AIC and AIV via CrossCoreSetFlag/WaitFlag (measured 232–248 TFLOPS BF16 GEMM per 910C die).'
+      }
+    },
+    {
+      id: 'aiv',
+      category: 'vendors',
+      term: 'AIV (AI Vector)',
+      full: { zh: '昇腾达芬奇矢量计算核', en: 'Ascend Da Vinci AI Vector Core' },
+      what: {
+        zh: '昇腾芯片中专门执行逐元素、归约、Softmax 和 RMSNorm 的 SIMD 矢量核，与 AIC 保持 2:1 配比（单 Die 48 颗 AIV）。',
+        en: 'SIMD vector core in Huawei Ascend executing elementwise, reduction, Softmax, and RMSNorm ops at a 2:1 ratio with AIC (48 AIVs/die).'
+      },
+      where: { zh: '昇腾计算 Die 内（每 1 颗 AIC 配 2 颗 AIV）', en: 'Inside Ascend Compute Die (2 AIVs paired per AIC)' },
+      code: {
+        zh: 'Ascend C 中用 Add/Mul/ReduceMax 等矢量指令操作 UB 数据；须按 32B 缓存行对齐，避免多核伪共享与滥用 PIPE_ALL。',
+        en: 'Programmed with Ascend C vector intrinsics on UB; requires 32B alignment and avoiding unnecessary PIPE_ALL stalls.'
+      }
+    },
+    {
+      id: 'ub',
+      category: 'vendors',
+      term: 'UB (Unified Buffer)',
+      full: { zh: '昇腾 192 KB 显式片上统一缓冲', en: 'Ascend 192 KB Explicit Unified Buffer' },
+      what: {
+        zh: '每个 AIV 核私有 192 KB 显式片上 SRAM（无硬件隐式缓存），所有矢量计算必须先搬进 UB 才能算。',
+        en: '192 KB explicit software-managed SRAM private to each AIV core (no implicit cache); all vector operands must stage here.'
+      },
+      where: { zh: '每颗昇腾 AIV 核内部', en: 'Inside every Ascend AIV core' },
+      code: {
+        zh: 'Ascend C 用 TPipe + TQue 开启 94 KB×2 双缓冲（Ping-Pong），让 MTE2 搬入、Vector 计算、MTE3 搬出三段完全重叠。',
+        en: 'Ascend C uses TPipe/TQue with 94 KB×2 double buffering to overlap MTE2 CopyIn, Vector Compute, and MTE3 CopyOut.'
+      }
+    },
+    {
+      id: 'mte',
+      category: 'vendors',
+      term: 'MTE2 / MTE3',
+      full: { zh: 'Memory Transfer Engine · 昇腾片上搬运引擎', en: 'Ascend Memory Transfer Engines' },
+      what: {
+        zh: '昇腾核内独立异步 DMA 管线：MTE2 负责把数据从外部 GM/HBM 搬进片上 UB/L1，MTE3 负责把结果从 UB 写回 GM。',
+        en: 'Dedicated async DMA pipes inside Ascend cores: MTE2 copies GM/HBM→UB/L1, and MTE3 copies UB→GM/HBM.'
+      },
+      where: { zh: '昇腾核内 GM/HBM 与 UB/L1 之间', en: 'Between GM/HBM and UB/L1 inside Ascend cores' },
+      code: {
+        zh: '对应 Ascend C 的 DataCopy(ub, gm) 与 DataCopy(gm, ub)，配合 TQue EnQue/DeQue 自动插入硬件流水事件同步。',
+        en: 'Triggered via Ascend C DataCopy(ub, gm) and DataCopy(gm, ub) synchronized through TQue EnQue/DeQue pipes.'
+      }
+    },
+    {
+      id: 'l0',
+      category: 'vendors',
+      term: 'L0A / L0B / L0C',
+      full: { zh: '昇腾 Cube 矩阵专用三级小缓冲', en: 'Ascend Cube Matrix Buffers (L0A/L0B/L0C)' },
+      what: {
+        zh: '专供 AIC 矩阵单元的极速片上缓冲：L0A/L0B 分别喂左/右矩阵分块，L0C 存放 FP32 矩阵乘累加结果。',
+        en: 'Ultra-fast dedicated Cube SRAM buffers: L0A and L0B feed left/right matrix tiles while L0C holds FP32 accumulators.'
+      },
+      where: { zh: '昇腾 AIC 矩阵核内部（紧贴 Cube 阵列）', en: 'Inside Ascend AIC cores right beside the Cube array' },
+      code: {
+        zh: '定位类比 Blackwell TMEM：Ascend C Matmul 高阶 API 自动完成 L1 → L0A/L0B → Cube → L0C → FixPipe 写回。',
+        en: 'Analogous to Blackwell TMEM; Ascend C Matmul APIs stream L1 → L0A/L0B → Cube → L0C → FixPipe.'
+      }
+    },
+    {
+      id: 'hccs',
+      category: 'vendors',
+      term: 'HCCS',
+      full: { zh: 'Huawei Cache Coherent System · 昇腾节点内总线', en: 'Huawei Cache Coherent System' },
+      what: {
+        zh: '华为昇腾 910B（Atlas A2）节点内 8 卡互联高速一致性总线，承担单机内卡间通信。',
+        en: 'Intra-node high-speed coherent interconnect linking 8 Ascend 910B NPUs inside an Atlas A2 server.'
+      },
+      where: { zh: 'Atlas A2 单机 8 卡互联层', en: 'Intra-node 8-NPU fabric on Atlas A2' },
+      code: {
+        zh: '承载 HCCL 节点内 AllReduce / All-to-All；到了 Atlas A3（910C）升级为跨 384 卡的灵衢统一总线（UB）。',
+        en: 'Carries HCCL intra-node collectives on Atlas A2 before evolving into the 384-NPU Unified Bus on Atlas A3.'
+      }
+    },
+    {
+      id: 'lingqu-ub',
+      category: 'vendors',
+      term: 'LingQu / Unified Bus',
+      full: { zh: '灵衢超节点统一互联总线（CloudMatrix384）', en: 'Huawei Unified Bus (UB) Supernode Fabric' },
+      what: {
+        zh: '华为 Atlas A3 / CloudMatrix384 的全对等 Scale-Up 互联，将 384 颗 910C 与 192 颗鲲鹏 CPU 连成 <1µs 延迟超节点。',
+        en: 'Peer-to-peer Scale-Up fabric in CloudMatrix384 connecting 384 Ascend 910C NPUs and 192 Kunpeng CPUs at <1 µs latency.'
+      },
+      where: { zh: 'CloudMatrix384 跨 12 计算柜 + 4 交换柜超节点层', en: 'Rack-cluster supernode fabric across 384 NPUs' },
+      code: {
+        zh: '允许 DeepSeek 671B 在单超节点内开 EP320 与 PD 分离部署，跨节点带宽折损 <3%，避开 RDMA 瓶颈。',
+        en: 'Enables EP320 and Prefill/Decode disaggregation inside one supernode with <3% cross-node bandwidth drop.'
+      }
+    },
+
+    /* ==================== 4. PRECISION & INFERENCE ECONOMICS ==================== */
+    {
+      id: 'tf32',
+      category: 'compute',
+      term: 'TF32',
+      full: { zh: 'TensorFloat-32（19-bit 计算格式）', en: 'TensorFloat-32 (19-bit Tensor Math)' },
+      what: {
+        zh: '保留 FP32 8 位指数 + FP16 10 位尾数的 19 位内部格式，内存仍按 FP32 存，但 Tensor Core 乘法面积缩减 ~4.5×。',
+        en: '19-bit compute format (8-bit FP32 exponent + 10-bit FP16 mantissa) stored as FP32 while shrinking multiplier area ~4.5×.'
+      },
+      where: { zh: 'Ampere 及后续全代 Tensor Core 内部', en: 'Inside Ampere+ Tensor Cores' },
+      code: {
+        zh: 'PyTorch 通过 torch.backends.cuda.matmul.allow_tf32 = True 零代码改动把 FP32 GEMM 提速数倍。',
+        en: 'Enabled with zero model changes via torch.backends.cuda.matmul.allow_tf32 = True for immediate FP32 GEMM speedup.'
+      }
+    },
+    {
+      id: 'bf16',
+      category: 'compute',
+      term: 'BF16',
+      full: { zh: 'Brain Float 16（1S + 8E + 7M）', en: 'Brain Float 16' },
+      what: {
+        zh: '与 FP32 共享 8 位指数（同动态范围不溢出）、体积减半为 2 字节的 16 位浮点，是大模型训练默认格式。',
+        en: '2-byte float preserving FP32’s 8-bit exponent range to eliminate overflow, serving as the LLM training standard.'
+      },
+      where: { zh: 'Ampere+ GPU / 全代 TPU / 昇腾 910B+ 矩阵单元', en: 'Ampere+ GPUs, all TPUs, and Ascend 910B+' },
+      code: {
+        zh: 'torch.autocast("cuda", dtype=torch.bfloat16)，彻底告别 FP16 时代的 GradScaler 动态损失缩放调参。',
+        en: 'Used via torch.autocast("cuda", dtype=torch.bfloat16) without FP16 GradScaler instability.'
+      }
+    },
+    {
+      id: 'fp8',
+      category: 'compute',
+      term: 'FP8 (E4M3 / E5M2)',
+      full: { zh: '8 位浮点数（双子格式）', en: '8-Bit Floating Point (E4M3 / E5M2)' },
+      what: {
+        zh: '1 字节浮点：E4M3 尾数更细用于前向权重/激活，E5M2 指数更宽用于反向梯度，带宽减半、算力翻倍。',
+        en: '1-byte float split into E4M3 (finer mantissa for forward weights/activations) and E5M2 (wider range for gradients), doubling throughput.'
+      },
+      where: { zh: 'Hopper / Blackwell / Rubin 与 TPU v7 Ironwood 矩阵核', en: 'Hopper/Blackwell/Rubin GPUs and TPU v7 Ironwood' },
+      code: {
+        zh: '由 Transformer Engine（TE）或 DeepSeek 分块量化（1×128 激活 / 128×128 权重）配合逐块缩放因子执行。',
+        en: 'Driven by Transformer Engine or blockwise scaling (1×128 activations / 128×128 weights) in FP8 GEMMs.'
+      }
+    },
+    {
+      id: 'mxfp4',
+      category: 'compute',
+      term: 'MXFP4 (E8M0)',
+      full: { zh: 'OCP Microscaling FP4（32 元素 + 2 的幂缩放）', en: 'OCP Microscaling FP4 (32-Elem + E8M0)' },
+      what: {
+        zh: 'OCP 开放微缩放 4 位格式：每 32 个 E2M1 元素共享 1 个纯指数 E8M0 缩放因子（只能取 2 的整数次幂）。',
+        en: 'OCP microscaling 4-bit format sharing one power-of-two E8M0 scale across every 32 E2M1 values.'
+      },
+      where: { zh: 'Blackwell 第 5 代 Tensor Core 硬件解码管线', en: 'Blackwell 5th-gen Tensor Core hardware pipeline' },
+      code: {
+        zh: '有效位宽 4.25 bit/元素，但 32 元素大块 + 粗粒度 2 的幂缩放易受离群值拖累，精度低于 NVFP4。',
+        en: '4.25 effective bits/element; coarser power-of-two scaling over 32-element blocks suffers more outlier error than NVFP4.'
+      }
+    },
+    {
+      id: 'nvfp4',
+      category: 'compute',
+      term: 'NVFP4 (E4M3+FP32)',
+      full: { zh: 'NVIDIA 两级微缩放 4 位浮点（16 元素块）', en: 'NVIDIA Two-Level Microscaled FP4 (16-Elem)' },
+      what: {
+        zh: 'Blackwell 原生格式：每 16 个 E2M1 元素配 1 个精细 FP8 E4M3 局部缩放 + 1 个张量级 FP32 全局缩放，把离群值锁死在小块内。',
+        en: 'Blackwell native format pairing every 16 E2M1 values with an FP8 E4M3 block scale plus a tensor-wide FP32 scale.'
+      },
+      where: { zh: 'Blackwell / Rubin 第 5–6 代 Tensor Core 硅片硬连线', en: 'Hardwired in Blackwell/Rubin 5th–6th gen Tensor Cores' },
+      code: {
+        zh: '还原公式 x = x_E2M1 × s_E4M3 × s_FP32（4.5 bit/元素），在 TensorRT-LLM / FP4 预训练中实现 2× FP8 吞吐且近无损。',
+        en: 'Reconstructs x = x_E2M1 × s_E4M3 × s_FP32 (4.5 bits/elem), unlocking 2× FP8 throughput with near-BF16 accuracy.'
+      }
+    },
+    {
+      id: 'rht',
+      category: 'compute',
+      term: 'RHT',
+      full: { zh: 'Random Hadamard Transform · 随机哈达玛变换', en: 'Random Hadamard Transform' },
+      what: {
+        zh: '在量化成 NVFP4 前对张量块乘上正交符号旋转矩阵，把尖刺离群值的能量均匀摊平到所有元素，显著降低量化误差。',
+        en: 'Orthogonal sign-rotation applied before NVFP4 quantization to spread outlier spikes evenly across a block, slashing rounding error.'
+      },
+      where: { zh: 'NVFP4 预训练/推理量化前处理（片上快速融合算子）', en: 'Fused on-chip pre-quantization transform' },
+      code: {
+        zh: 'NVFP4 预训练论文关键技巧：16×16 哈达玛变换仅需加减法即可在 SMEM/寄存器内融合，不额外增加 HBM 读写。',
+        en: 'Key NVFP4 pretraining recipe: 16×16 Hadamard needs only adds/subs fused on-chip without extra HBM traffic.'
+      }
+    },
+    {
+      id: 'ai',
+      category: 'compute',
+      term: 'Arithmetic Intensity',
+      full: { zh: '算术强度（AI = FLOPs / Bytes）', en: 'Arithmetic Intensity (FLOPs / Byte)' },
+      what: {
+        zh: '每从 HBM 搬运 1 字节数据所执行的浮点运算次数，决定算子落在 Roofline 的内存受限斜坡还是算力受限平台。',
+        en: 'Floating-point operations performed per byte moved from HBM, determining whether a kernel is memory- or compute-bound.'
+      },
+      where: { zh: 'Roofline 性能模型横轴', en: 'X-axis of the Roofline performance model' },
+      code: {
+        zh: 'Decode 阶段单卡 Batch=B 时权重 AI ≈ 2B / wBytes（BF16 下约等于 B），只有增大 Batch 或复用算子才能推高 AI。',
+        en: 'For decode GEMM at batch B, weight AI ≈ 2B / wBytes (~B in BF16); raising batch size or kernel fusion increases AI.'
+      }
+    },
+    {
+      id: 'ridge',
+      category: 'compute',
+      term: 'Ridge Point',
+      full: { zh: 'Roofline 拐点（峰值算力 ÷ 显存带宽）', en: 'Roofline Ridge Point (Peak FLOPS / BW)' },
+      what: {
+        zh: '芯片从内存受限转向算力受限的临界算术强度（如 H100 BF16 为 989.5 / 3.35 ≈ 295 FLOP/B）。',
+        en: 'Critical arithmetic intensity where a chip transitions from memory-bound to compute-bound (e.g., ~295 FLOP/B on H100 BF16).'
+      },
+      where: { zh: 'Roofline 曲线斜坡与水平屋顶的交点', en: 'Intersection of HBM slope and peak compute roof' },
+      code: {
+        zh: '当 Decode Batch 达到 Ridge × MoE 稀疏度（B* ≈ 300×Sparsity）附近时，单 Token 成本逼近物理下限。',
+        en: 'Optimal decode batch lands near Ridge × MoE Sparsity (B* ≈ 300×Sparsity), where cost per token hits its floor.'
+      }
+    },
+    {
+      id: 'mfu-mbu',
+      category: 'compute',
+      term: 'MFU / MBU',
+      full: { zh: '模型算力利用率 / 显存带宽利用率', en: 'Model FLOPS / Memory Bandwidth Utilization' },
+      what: {
+        zh: 'MFU = 实测有效算力 ÷ 芯片 Dense 峰值（衡量 Prefill/训练）；MBU = 实测有效搬运带宽 ÷ HBM 峰值（衡量 Decode）。',
+        en: 'MFU measures achieved FLOPS vs. Dense peak (training/prefill); MBU measures achieved bytes/s vs. HBM peak (decode).'
+      },
+      where: { zh: '系统与 Kernel 性能基准评测口径', en: 'End-to-end serving & kernel profiling metrics' },
+      code: {
+        zh: '优秀 Decode Kernel 的 MBU 可达 75–90%，即使 MFU 只有 10% 也已接近硬件物理极限，切忌盲目看 MFU。',
+        en: 'Well-tuned decode kernels hit 75–90% MBU even when MFU is 10%; always judge memory-bound kernels by MBU.'
+      }
+    },
+    {
+      id: 'tpot-ttft',
+      category: 'compute',
+      term: 'TPOT / TTFT',
+      full: { zh: '单字生成延迟 / 首字延迟', en: 'Time Per Output Token / Time To First Token' },
+      what: {
+        zh: 'TTFT 是 Prefill 吃完整段提示词吐出第 1 个字的时间（算力受限）；TPOT 是 Decode 每生成一个字的间隔（带宽受限）。',
+        en: 'TTFT is prefill latency to the first token (compute-bound); TPOT is per-token decode latency (bandwidth-bound).'
+      },
+      where: { zh: '在线推理 SLA 与延迟-成本权衡曲线', en: 'Online LLM serving SLA & latency-cost curve' },
+      code: {
+        zh: 'Decode 整卡 HBM 读遍周期约 15–20 ms 构成 TPOT 下界；PD 分离部署正是为了防止 Prefill 抢占拖慢 TPOT。',
+        en: 'Full-HBM scan time (~15–20 ms) sets the TPOT floor; Prefill/Decode disaggregation prevents TTFT spikes from stalling TPOT.'
+      }
+    },
+    {
+      id: 'ep-tp-pp',
+      category: 'compute',
+      term: 'EP / TP / PP',
+      full: { zh: '专家并行 / 张量并行 / 流水线并行', en: 'Expert / Tensor / Pipeline Parallelism' },
+      what: {
+        zh: 'TP 切单层矩阵（高频 AllReduce）、EP 把 MoE 专家分散各卡（高频 All-to-All）、PP 按层切分跨机柜接力（仅传激活）。',
+        en: 'TP shards layers (AllReduce), EP distributes MoE experts (All-to-All), and PP splits layer stages across racks (point-to-point).'
+      },
+      where: { zh: '单 Scale-Up 域内（TP/EP）与跨机柜 Scale-Out（PP）', en: 'Intra-domain Scale-Up (TP/EP) vs. Cross-rack Scale-Out (PP)' },
+      code: {
+        zh: '工程铁律：EP/TP 锁死在 NVLink/UB/ICI 域内，跨机柜只切 PP——注意 PP 摊得掉权重显存，但因 P 份在途微批次抵消而摊不掉 KV Cache。',
+        en: 'Lock EP/TP inside Scale-Up and use PP across racks—noting PP amortizes weights (÷P) but cancels out on KV Cache.'
+      }
+    },
+    {
+      id: 'kv-cache',
+      category: 'compute',
+      term: 'KV Cache',
+      full: { zh: '键值注意力历史缓存', en: 'Key-Value Attention Cache' },
+      what: {
+        zh: '推理时把历史所有 Token 的 K/V 矩阵缓存在显存中避免重复计算，随 Batch × 序列长度线性暴涨。',
+        en: 'Stores past token Key/Value projections in VRAM to avoid recomputation, growing linearly with Batch × Context Length.'
+      },
+      where: { zh: 'GPU / TPU / NPU HBM 显存（溢出时下沉 Host/SSD）', en: 'Device HBM (spilling to Host RAM/SSD when full)' },
+      code: {
+        zh: 'vLLM / SGLang 用 PagedAttention 分页管理，并用 GQA / MLA / FP8 KV 量化把单 Token 占用从 256 KB 压到 ~35 KB。',
+        en: 'Managed via PagedAttention in vLLM/SGLang and compressed from ~256 KB to ~35 KB/token via GQA, MLA, and FP8 KV.'
+      }
+    },
+    {
+      id: 'sparsity-24',
+      category: 'compute',
+      term: '2:4 Sparsity',
+      full: { zh: '2:4 结构化半稀疏（宣传册 *with sparsity 真相）', en: '2:4 Structured Sparsity (*with sparsity)' },
+      what: {
+        zh: '要求每连续 4 个权重至少有 2 个精确为 0，Tensor Core 跳过零乘加实现标称 2× 算力，但真实 Dense LLM 训练/推理极少启用。',
+        en: 'Requires 2 exact zeros per 4 weights so Tensor Cores skip half the MACs for 2× brochure FLOPS—rarely enabled in dense LLMs.'
+      },
+      where: { zh: 'Ampere+ Tensor Core 稀疏压缩指令路径', en: 'Ampere+ Tensor Core sparse MMA datapath' },
+      code: {
+        zh: '看 NVIDIA 规格表务必除以 2 还原真实 Dense TFLOPS（如 H100 BF16 真实 989.5 而非 1,979*），否则容量规划会直接偏一倍。',
+        en: 'Always halve brochure "*with sparsity" specs (e.g., H100 BF16 is 989.5 Dense, not 1,979*) before doing Roofline planning.'
+      }
+    }
+  ];
+
+  // Hydrate backward-compatible fields (`termEn`, `zh`, `en`, `match`)
+  const TERMS = RAW_TERMS.map((item) => ({
+    ...item,
+    termEn: item.termEn || item.term,
+    zh: item.what.zh,
+    en: item.what.en,
+    match: new RegExp(item.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+  }));
+
+  const BY_ID = new Map(TERMS.map((x) => [x.id, x]));
+
+  window.NV_GLOSSARY = TERMS;
+  window.NVGlossary = {
+    categories: CATEGORIES,
+    terms: TERMS,
+    get(id) {
+      return BY_ID.get(String(id || '').toLowerCase()) || null;
+    },
+    list(category = 'all') {
+      if (!category || category === 'all') return TERMS;
+      return TERMS.filter((x) => x.category === category);
+    },
+    search(query, category = 'all') {
+      const q = String(query || '').trim().toLowerCase();
+      return this.list(category).filter((item) => {
+        if (!q) return true;
+        const hay = [
+          item.id, item.term,
+          item.full?.zh, item.full?.en,
+          item.what?.zh, item.what?.en,
+          item.where?.zh, item.where?.en,
+          item.code?.zh, item.code?.en
+        ].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+  };
+})();
