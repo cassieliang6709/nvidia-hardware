@@ -76,7 +76,7 @@ const CH3_STEPS = [
           : 'Drag x[7] from 0.8 up to 12.0 and watch the 7 normal bars: their dequantized dots collapse toward 0 as the single shared scale inflates.',
     },
     think: {
-      zh: () => '为什么同样的 12.0 离群值，4-bit 的 NVFP4 E2M1 比 4-bit 均匀 INT4 少压死一半正常激活？',
+      zh: () => '为什么同样的 12.0 离群值，4-bit 的 NVFP4 E2M1 比 4-bit 均匀 INT4 少压死不少正常激活？',
       en: () => 'For the exact same 12.0 outlier, why does 4-bit NVFP4 E2M1 zero out fewer normal activations than 4-bit uniform INT4?',
     },
     answer: {
@@ -196,12 +196,20 @@ const CH3_STEPS = [
       zh: (v) => {
         const sw = swampingMetrics(v.bigSum, v.smallDelta);
         const pr = promotionErrorFor(v.promoNc);
-        return `因为 H100 FP8 WGMMA 内部累加器为省面积截断了低位尾数（仅 ~14-bit 有效尾数，arXiv:2412.19437 §3.3.2）。大数 ${num(sw.bigSum)} 连续加 256 次 ${sw.delta} 时，Hopper 14-bit 吞掉 ${percent(sw.hopper14.lossShare, 0)} 增量；每 N_c=${pr.nc} 元素提升到 CUDA Core 真 FP32，K=4096 相对误差从 ${percent(promotionErrorFor(4096).relErr, 2)} 压到 ${percent(pr.relErr, 3)}。`;
+        const tail =
+          pr.nc >= 4096
+            ? `当前未启用周期提升（N_c=4096），K=4096 相对误差高达 ${percent(pr.relErr, 3)}——切到 N_c=128 可压到 ${percent(promotionErrorFor(128).relErr, 3)}。`
+            : `每 N_c=${pr.nc} 元素提升到 CUDA Core 真 FP32，K=4096 相对误差从无提升的 ${percent(promotionErrorFor(4096).relErr, 3)} 压到 ${percent(pr.relErr, 3)}。`;
+        return `因为 H100 FP8 WGMMA 内部累加器为省面积截断了低位尾数（仅 ~14-bit 有效尾数，arXiv:2412.19437 §3.3.2）。大数 ${num(sw.bigSum)} 连续加 256 次 ${sw.delta} 时，Hopper 14-bit 吞掉 ${percent(sw.hopper14.lossShare, 0)} 增量；${tail}`;
       },
       en: (v) => {
         const sw = swampingMetrics(v.bigSum, v.smallDelta);
         const pr = promotionErrorFor(v.promoNc);
-        return `Hopper’s FP8 WGMMA internal accumulator truncates low mantissa bits (~14-bit precision, DeepSeek-V3 §3.3.2). Adding ${sw.delta} × 256 to ${num(sw.bigSum)} loses ${percent(sw.hopper14.lossShare, 0)} of the increment; promoting every N_c=${pr.nc} elements to CUDA Core FP32 cuts K=4096 error from ${percent(promotionErrorFor(4096).relErr, 2)} to ${percent(pr.relErr, 3)}.`;
+        const tail =
+          pr.nc >= 4096
+            ? `without periodic promotion (N_c=4096), K=4096 relative error reaches ${percent(pr.relErr, 3)}—switch to N_c=128 to cut it to ${percent(promotionErrorFor(128).relErr, 3)}.`
+            : `promoting every N_c=${pr.nc} elements to CUDA Core FP32 cuts K=4096 error from ${percent(promotionErrorFor(4096).relErr, 3)} (no promotion) to ${percent(pr.relErr, 3)}.`;
+        return `Hopper’s FP8 WGMMA internal accumulator truncates low mantissa bits (~14-bit precision, DeepSeek-V3 §3.3.2). Adding ${sw.delta} × 256 to ${num(sw.bigSum)} loses ${percent(sw.hopper14.lossShare, 0)} of the increment; ${tail}`;
       },
     },
     look: {
@@ -336,9 +344,11 @@ const CH3_ANCHORS = {
           ? lang === 'zh'
             ? '~14-bit（WGMMA 截断）'
             : '~14-bit (WGMMA trunc)'
-          : lang === 'zh'
-            ? '24-bit 完整 IEEE FP32 (TMEM)'
-            : '24-bit full IEEE FP32 (TMEM)',
+          : c === 'rubin'
+            ? ui('undisclosed')
+            : lang === 'zh'
+              ? '24-bit 完整 IEEE FP32 (TMEM)'
+              : '24-bit full IEEE FP32 (TMEM)',
     },
     {
       label: { zh: 'MMA 累加存放位置', en: 'MMA accumulator' },

@@ -330,7 +330,7 @@ function buildFiniteCodebook(fmtId) {
 }
 
 const NVFP4_CODEBOOK = buildFiniteCodebook('nvfp4'); // 15 distinct values: -6..+6
-const E4M3_CODEBOOK = buildFiniteCodebook('fp8_e4m3'); // 239 distinct finite values: -448..+448
+const E4M3_CODEBOOK = buildFiniteCodebook('fp8_e4m3'); // 253 distinct finite values: -448..+448
 const E4M3_POS_CODEBOOK = E4M3_CODEBOOK.filter((v) => v > 0); // positive scales for NVFP4 2-level scaling
 
 function nearestInTable(value, table) {

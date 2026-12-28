@@ -212,7 +212,7 @@ function outlierStageHtml(v) {
     bars += `<rect class="bar-orig" x="${cx}" y="${origY}" width="26" height="${Math.max(2, origH)}" rx="2"/>`;
     // Dequantized bar (green or orange zero marker)
     const qH = Math.abs(it.xHat) * hScale;
-    const clampedQH = Math.min(82, qH);
+    const clampedQH = Math.min(hScale, qH);
     const qY = it.xHat >= 0 ? yZero - clampedQH : yZero;
     if (it.zeroed) {
       bars += `<rect class="bar-quant zero" x="${cx + 30}" y="${yZero - 3}" width="26" height="6" rx="2"/>`;
@@ -220,11 +220,11 @@ function outlierStageHtml(v) {
     } else {
       bars += `<rect class="bar-quant" x="${cx + 30}" y="${qY}" width="26" height="${Math.max(2, clampedQH)}" rx="2"/>`;
     }
-    bars += svgText(cx + 28, 212, 'tag-m', `x[${i}]`, 'middle');
+    bars += svgText(cx + 28, 218, 'tag-m', `x[${i}]`, 'middle');
   }
 
   // Axis break separator
-  bars += `<line stroke="#aab1b7" stroke-dasharray="4 4" x1="704" y1="30" x2="704" y2="215"/>`;
+  bars += `<line stroke="#aab1b7" stroke-dasharray="4 4" x1="704" y1="30" x2="704" y2="220"/>`;
   bars += svgText(718, 24, 'tag-x', lang === 'zh' ? '离群通道（独立刻度 0–12）' : 'Outlier slot (0–12 scale)');
 
   // Outlier x[7] bar on [0, 12.5] -> 150px tall from y=194 upward
@@ -238,7 +238,7 @@ function outlierStageHtml(v) {
   bars += `<rect class="bar-quant" x="802" y="${outBase - outQH}" width="38" height="${Math.max(3, outQH)}" rx="3"/>`;
   bars += svgText(773, outBase - outOrigH - 6, 'tag-x', num(outIt.x, 1), 'middle');
   bars += svgText(821, outBase - outQH - 6, 'tag-y', num(outIt.xHat, 2), 'middle');
-  bars += svgText(797, 212, 'tag-x', lang === 'zh' ? 'x[7]（离群值）' : 'x[7] (Outlier)', 'middle');
+  bars += svgText(797, 218, 'tag-x', lang === 'zh' ? 'x[7]（离群值）' : 'x[7] (Outlier)', 'middle');
 
   const legend =
     svgText(48, 24, 'zone-bold', lang === 'zh' ? '7 个正常激活（蓝=原值 x，绿=反量化 x̂，橙=被压成 0）' : '7 normal activations (blue=x, green=x̂, orange=crushed to 0)');
@@ -259,7 +259,7 @@ function outlierStageHtml(v) {
     segButtons('ofmt', lang === 'zh' ? '量化格式' : 'Quant format', fmtOpts, v.outFmt) +
     `<span class="ch3-sub mono">scale = ${num(m.absMax, 2)} / ${m.qMax} = <b>${num(m.scale, 4)}</b></span>` +
     `</div>` +
-    `<svg class="ch3-svg outlier-chart" viewBox="0 0 920 222" role="img" aria-label="${lang === 'zh' ? '离群值量化对比图' : 'Outlier quantization chart'}">` +
+    `<svg class="ch3-svg outlier-chart" viewBox="0 0 920 228" role="img" aria-label="${lang === 'zh' ? '离群值量化对比图' : 'Outlier quantization chart'}">` +
     legend +
     bars +
     `</svg>` +
@@ -452,7 +452,7 @@ function scalingInspectorHtml(v) {
       lang === 'zh' ? '相对 L2 误差' : 'Relative L2 Err',
       Math.min(1, m.relL2 / 0.25),
       percent(m.relL2, 2),
-      m.relL2 > 0.12 ? 'now xbar' : 'now tc',
+      m.relL2 < 0.02 ? 'now tc' : m.relL2 > 0.12 ? 'now xbar' : 'now',
     ) +
     barRow(lang === 'zh' ? '有效位宽' : 'Effective bits', m.effBits / 16, `${num(m.effBits, 2)} bpe`, 'now') +
     `</div>`
@@ -467,8 +467,8 @@ function regimeStageHtml(v) {
     ['prefill', ui('prefillMode')],
   ];
 
-  const barX = 188;
-  const barMaxW = 555;
+  const barX = 216;
+  const barMaxW = 530;
   const rowH = 52;
   const topY = 44;
 
@@ -486,7 +486,7 @@ function regimeStageHtml(v) {
     rowsSvg += svgText(16, y + 34, 'zone mono', subTag);
 
     if (r.computeUndisclosed) {
-      rowsSvg += `<rect class="seg-undisc" x="${barX}" y="${y + 4}" width="320" height="28" rx="4"/>`;
+      rowsSvg += `<rect class="seg-undisc" x="${barX}" y="${y + 4}" width="370" height="28" rx="4"/>`;
       rowsSvg += svgText(
         barX + 12,
         y + 22,
@@ -715,8 +715,8 @@ function accumInspectorHtml(v) {
           ? 'B200 已在 TMEM 上支持完整 24-bit IEEE FP32 硬件累加，消除了 Hopper 的低位截断陷阱。'
           : 'B200 supports full 24-bit IEEE FP32 accumulation in TMEM, eliminating Hopper’s truncation trap.'
         : lang === 'zh'
-          ? 'Rubin 延续 TMEM 架构，但内部累加器位宽尚未公开（未公开），图中演示 Hopper 截断与修复机制。'
-          : 'Rubin continues TMEM accumulation, though exact internal accumulator width is Undisclosed; chart illustrates the Hopper trap & fix.';
+          ? 'Rubin 延续 TMEM 架构，但内部累加器位宽尚未公开，图中演示 Hopper 截断与修复机制。'
+          : 'Rubin continues TMEM accumulation, though exact internal accumulator width is undisclosed; chart illustrates the Hopper trap & fix.';
 
   return (
     `<div class="calc">` +

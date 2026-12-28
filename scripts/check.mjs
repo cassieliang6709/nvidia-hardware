@@ -381,6 +381,11 @@ for (const language of ['zh', 'en']) {
         if (chipId === 'rubin' && (step.id === 'regime' || step.id === 'accum')) {
           assert.match(html, language === 'zh' ? /未公开/ : /Undisclosed/i, `${where}: Rubin must mark undisclosed details`);
         }
+        if (step.id === 'accum' && variant.promoNc === 4096) {
+          const gist = step.gist[language](v);
+          assert.doesNotMatch(gist, /1\.05%.*1\.054%|从 1\.05% 压到 1\.054%/, `${where}: N_c=4096 baseline must not claim error reduction`);
+          assert.match(gist, language === 'zh' ? /未启用周期提升/ : /without periodic promotion/, `${where}: N_c=4096 must state no-promotion baseline`);
+        }
       }
   for (const name of Object.keys(ch3.CH3_DRAWERS)) {
     const html = ch3.drawerHtml(name, 'h100');
