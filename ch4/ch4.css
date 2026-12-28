@@ -1,0 +1,449 @@
+/* Chapter 4: Multi-GPU Communication & PD Disaggregation stage and toy styles.
+   Inherits TensorScope design tokens from style.css. */
+
+.ch4-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px 16px;
+}
+.ch4-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.ch4-head .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ch4-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ch4-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Shared SVG typography and colors */
+svg.ch4-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  font-family: var(--sans);
+}
+.ch4-svg text {
+  fill: var(--ink);
+  font-size: 12px;
+}
+.ch4-svg .mono {
+  font-family: var(--mono);
+}
+.ch4-svg .zone {
+  fill: var(--faint);
+  font-size: 11px;
+}
+.ch4-svg .zone-bold {
+  fill: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ch4-svg .tag-x {
+  fill: var(--x);
+  font: 600 11px var(--mono);
+}
+.ch4-svg .tag-y {
+  fill: var(--y);
+  font: 600 11px var(--mono);
+}
+.ch4-svg .tag-w {
+  fill: var(--w);
+  font: 600 11px var(--mono);
+}
+.ch4-svg .tag-m {
+  fill: var(--muted);
+  font: 11px var(--mono);
+}
+.ch4-svg .axis-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ch4-svg .grid-line {
+  stroke: var(--hair);
+  stroke-dasharray: 3 3;
+}
+
+/* Step 1: Bandwidth Ladder */
+.ch4-svg .bar-scaleout {
+  fill: var(--x);
+}
+.ch4-svg .bar-host {
+  fill: #8d96a0;
+}
+.ch4-svg .bar-scaleup {
+  fill: var(--w);
+}
+.ch4-svg .bar-selected {
+  fill: var(--y);
+}
+.ch4-svg .row-hi {
+  fill: var(--y-soft);
+  stroke: #c4dc98;
+}
+.domain-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.domain-card {
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--hair);
+  background: var(--wash);
+  font-size: 12px;
+}
+.domain-card.up {
+  background: var(--y-soft);
+  border-color: #c7de9f;
+}
+.domain-card.out {
+  background: var(--x-soft);
+  border-color: #ebd0b5;
+}
+.domain-card b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.domain-card span {
+  color: var(--muted);
+}
+
+/* Step 2: Collective Primitives 4x4 Grid */
+.coll-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.coll-btn-group {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.coll-btn {
+  padding: 4px 11px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+.coll-btn:hover {
+  background: var(--wash);
+}
+.coll-btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 500;
+}
+.coll-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font: 600 11.5px var(--mono);
+  background: var(--wash);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.coll-badge.on {
+  background: var(--y-soft);
+  color: var(--y);
+  border-color: #bfd895;
+}
+.ch4-svg .cell-init {
+  fill: #fff;
+  stroke: var(--line);
+}
+.ch4-svg .cell-partial {
+  fill: var(--w-soft);
+  stroke: var(--w);
+  stroke-width: 1.4;
+}
+.ch4-svg .cell-done {
+  fill: var(--y-soft);
+  stroke: var(--y);
+  stroke-width: 1.5;
+}
+.ch4-svg .cell-empty {
+  fill: var(--wash);
+  stroke: var(--line);
+  stroke-dasharray: 3 2;
+}
+.ch4-svg .cell-dim {
+  fill: var(--wash);
+  stroke: var(--hair);
+}
+.ch4-svg .cell-hit {
+  stroke: var(--x);
+  stroke-width: 2.2;
+}
+.ch4-svg .switch-box {
+  fill: var(--w-soft);
+  stroke: var(--w);
+  stroke-width: 1.5;
+}
+.ch4-svg .switch-box.active {
+  fill: var(--y-soft);
+  stroke: var(--y);
+}
+.ch4-svg .flow-arrow {
+  stroke: var(--x);
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Step 3: TP / PP / EP Parallelism */
+.ch4-svg .blk-comp {
+  fill: var(--w-soft);
+  stroke: var(--w);
+  stroke-width: 1.25;
+}
+.ch4-svg .blk-comm {
+  fill: var(--x-soft);
+  stroke: var(--x);
+  stroke-width: 1.5;
+}
+.ch4-svg .blk-fwd {
+  fill: var(--w);
+}
+.ch4-svg .blk-bwd {
+  fill: var(--y);
+}
+.ch4-svg .blk-bubble {
+  fill: var(--wash);
+  stroke: #d0d5db;
+  stroke-dasharray: 3 2;
+}
+.ch4-svg .blk-hot {
+  fill: var(--x);
+}
+.ch4-svg .blk-ok {
+  fill: var(--y);
+}
+.ch4-svg .blk-wait {
+  fill: #f7dfd0;
+  stroke: var(--x);
+  stroke-dasharray: 3 2;
+}
+
+/* Step 4: SM Contention Grid */
+.ch4-svg .sm-gemm {
+  fill: var(--y-soft);
+  stroke: #a5c66c;
+  stroke-width: 0.9;
+}
+.ch4-svg .sm-comm {
+  fill: var(--x);
+  stroke: #8c4207;
+  stroke-width: 0.9;
+}
+.ch4-svg .sm-ibgda {
+  fill: var(--w);
+  stroke: #1d4382;
+  stroke-width: 0.9;
+}
+
+/* Step 5: Overlap & DualPipe */
+.ch4-svg .lane-bg {
+  fill: var(--wash);
+  stroke: var(--hair);
+}
+.ch4-svg .ov-comp {
+  fill: var(--w);
+}
+.ch4-svg .ov-bwd {
+  fill: var(--y);
+}
+.ch4-svg .ov-comm {
+  fill: var(--x);
+}
+.ch4-svg .ov-comm-b {
+  fill: #cf7221;
+}
+.ch4-svg .ov-serial-mark {
+  stroke: #9aa3ac;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.ch4-svg .ov-end-mark {
+  stroke: var(--y);
+  stroke-width: 2;
+}
+
+/* Step 6: PD Disaggregation & 4-Chapter Synthesis Strip */
+.ch4-svg .pool-p {
+  fill: var(--w-soft);
+  stroke: var(--w);
+  stroke-width: 1.5;
+}
+.ch4-svg .pool-d {
+  fill: var(--y-soft);
+  stroke: var(--y);
+  stroke-width: 1.5;
+}
+.ch4-svg .pool-mix {
+  fill: var(--x-soft);
+  stroke: var(--x);
+  stroke-width: 1.5;
+}
+.ch4-svg .slo-line {
+  stroke: #c62828;
+  stroke-width: 1.8;
+  stroke-dasharray: 5 3;
+}
+.ch4-svg .slo-txt {
+  fill: #c62828;
+  font: 600 11px var(--mono);
+}
+
+.synth-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.synth-card {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--hair);
+  background: var(--wash);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.synth-card.now {
+  background: var(--y-soft);
+  border-color: #bfd895;
+}
+.synth-card b {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.synth-card span {
+  color: var(--muted);
+}
+
+/* Inspector & Controls */
+#inspector > div {
+  min-width: 0;
+}
+#inspector .slider {
+  gap: 4px 12px;
+  align-items: baseline;
+}
+#inspector .bar-row {
+  grid-template-columns: minmax(110px, 152px) minmax(40px, 1fr) auto;
+}
+#inspector .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.ctrl-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bar-row.now.xbar .track i {
+  background: var(--x);
+}
+.verdict b.x {
+  color: var(--x);
+}
+.verdict b.y {
+  color: var(--y);
+}
+.warn-txt {
+  color: var(--x) !important;
+  font-weight: 600;
+}
+.pill-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font: 600 11.5px var(--mono);
+  background: var(--y-soft);
+  color: var(--y);
+  white-space: nowrap;
+}
+.pill-badge.warn {
+  background: var(--x-soft);
+  color: var(--x);
+}
+
+@media (max-width: 760px) {
+  #center {
+    min-width: 0;
+  }
+  #code .code-head .seg {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  #code .code-head .seg button {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  svg.ch4-svg {
+    min-width: 660px;
+  }
+  .domain-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .synth-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #code .lines {
+    display: block;
+    overflow-x: auto;
+  }
+  #code .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    width: max-content;
+    min-width: 100%;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  #code .line small {
+    position: static;
+    order: -1;
+    flex: 0 0 34px;
+    padding: 0;
+    text-align: left;
+  }
+}

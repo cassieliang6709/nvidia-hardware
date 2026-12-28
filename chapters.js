@@ -1,4 +1,4 @@
-// Shared chapter registry and navigation renderer. Append future chapters (Ch3, Ch4) here.
+// Shared chapter registry and navigation renderer across all 4 chapters (Ch1–Ch4).
 
 const CHAPTERS = [
   {
@@ -22,6 +22,15 @@ const CHAPTERS = [
       en: 'Ch3 · Precision & Quantization: BF16 → FP8 → NVFP4',
     },
   },
+  {
+    id: 'ch4',
+    href: './ch4.html',
+    short: { zh: 'Ch4 通信', en: 'Ch4 Comm' },
+    title: {
+      zh: 'Ch4 · 走出单卡：NVLink、集合通信与 PD 分离',
+      en: 'Ch4 · Stepping Off One GPU: NVLink, Collectives & PD Disaggregation',
+    },
+  },
 ];
 
 const CHAPTER_NAV_LABEL = { zh: '章节', en: 'Chapters' };
@@ -40,6 +49,13 @@ const CHAPTER_CTA_COPY = {
       en: 'Cut bit-width from BF16 to FP8 to NVFP4: bit flipping, outlier collapse, two-level scaling, unpack tax, FP32 accumulation traps, and the KV Cache ledger.',
     },
     btn: { zh: '进入 Ch3 →', en: 'Open Ch3 →' },
+  },
+  ch4: {
+    desc: {
+      zh: '当 671B 模型装不进一张卡：NVLink 物理带宽阶梯、四大集合通信逐拍动图、TP/PP/EP 热点、SM 争抢、计算-通信重叠与 PD 分离全站收束。',
+      en: 'When a 671B model overflows one GPU: the NVLink bandwidth ladder, 4 collectives tick-by-tick, TP/PP/EP hotspots, SM contention, DualPipe overlap, and PD Disaggregation.',
+    },
+    btn: { zh: '进入 Ch4 →', en: 'Open Ch4 →' },
   },
 };
 
@@ -78,12 +94,12 @@ function chapterCtaHtml(currentId, currentLang, chipId) {
   const url = chapterUrl(prev.href, currentLang, chipId, { step: 7 });
   const heading =
     currentLang === 'zh'
-      ? '回到第一章 · Roofline 全局视角'
-      : 'Back to Chapter 1 · Global Roofline view';
+      ? '全系列收束 · 回到第一章 Roofline 全局视角'
+      : 'Full-Series Recap · Back to Chapter 1 Roofline';
   const desc =
     currentLang === 'zh'
-      ? '结合第一章第 7 步的 Roofline 图，看低精度量化如何同时降低 HBM 流量并抬高 Tensor Core 算力平顶。'
-      : 'Revisit Chapter 1 Step 7 to see how lower precision simultaneously cuts HBM traffic and raises the Tensor Core compute ceiling.';
+      ? '四章贯通：Ch1 屋顶线 → Ch2 SM 与 Warp → Ch3 低精度量化与 KV 账本 → Ch4 NVLink 互联与 PD 分离。回到 Ch1 第 7 步重看全局。'
+      : 'All four chapters connected: Ch1 Roofline → Ch2 SM & Warps → Ch3 Precision & KV Ledger → Ch4 NVLink & PD Disaggregation. Revisit Ch1 Step 7 for the full picture.';
   const btn = currentLang === 'zh' ? '← 看 Ch1 Roofline' : '← Ch1 Roofline';
   return `<div><b>${heading}</b><p>${desc}</p></div><a href="${url}">${btn}</a>`;
 }
