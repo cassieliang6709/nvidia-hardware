@@ -159,7 +159,7 @@ for (const [key, pair] of Object.entries(ch2.CH2_UI)) {
   assert.ok(pair.zh && pair.en, `CH2_UI.${key} needs both languages`);
 }
 
-// Ch2 code tab step coverage & max line length <= 54 chars
+// Ch2 code tab step coverage & max line length <= 52 chars
 const ch2StepIds = ch2.CH2_STEPS.map((s) => s.id);
 assert.equal(ch2StepIds.length, 8);
 for (const chip of Object.values(ch2.CHIPS)) {
@@ -168,12 +168,19 @@ for (const chip of Object.values(ch2.CHIPS)) {
     const covered = new Set(list.flatMap(([, owners]) => owners));
     assert.deepEqual([...covered].sort(), [...ch2StepIds].sort(), `ch2 ${tab} on ${chip.name} covers 8 steps`);
     for (const [text] of list) {
-      assert.ok(text.length <= 54, `ch2 ${tab} line too long (${text.length} > 54): ${text}`);
+      assert.ok(text.length <= 52, `ch2 ${tab} line too long (${text.length} > 52): ${text}`);
+    }
+    if (tab === 'cuda' && chip.accumulator === 'tmem') {
+      assert.ok(
+        !list.some(([text]) => text.includes('setmaxnreg')),
+        `ch2 cuda on ${chip.name} should not use Hopper setmaxnreg for TMEM accumulators`,
+      );
     }
   }
 }
 
 // Render every Ch2 step × chip × language × interactive variants
+const STRAY_EN_IN_ZH = /\b(4 trips|lines\)|Read A|Write Y|Spill!|Shared Pool|Elementwise ALU|warps max|banks \(|tx\)|vs Sync|Pass 1|Pass 2)\b/;
 const ch2Variants = [
   { unit: 'tc', raceStep: 4, racePlaying: false, headDim: 128, prec: 'bf16', warpsPerSub: 4, divergent: false, regs: 32, stride: 1, swizzle: false, pipeMode: 'sync', fuseView: 'both', fuseRows: 4096 },
   { unit: 'tmem', raceStep: 16, racePlaying: true, headDim: 64, prec: 'fp8', warpsPerSub: 16, divergent: true, regs: 272, stride: 32, swizzle: true, pipeMode: 'wspec', fuseView: 'fused', fuseRows: 1024 },
@@ -190,8 +197,17 @@ for (const language of ['zh', 'en']) {
         assert.ok(parts.every(Boolean), `${where}: missing lesson part`);
         assert.doesNotMatch(html, /undefined|NaN|\bnull\b|\[object/, where);
         if (language === 'en') assert.doesNotMatch(html, HAN, where);
+        if (language === 'zh') assert.doesNotMatch(html, STRAY_EN_IN_ZH, `${where}: stray English UI phrase in zh`);
         if (step.id === 'sm' && chipId === 'rubin') {
           assert.match(html, language === 'zh' ? /未公开/ : /Undisclosed/, `${where}: Rubin must disclose unknown internals`);
+          const insp = ch2.inspectorHtml(v);
+          assert.doesNotMatch(insp, /256 KB|1,979/, `${where}: Rubin Step 1 inspector must not show H100/B200 numbers`);
+        }
+        if (step.id === 'sm' && chipId === 'b200' && variant.unit === 'tc') {
+          assert.match(ch2.inspectorHtml(v), /4,500/, `${where}: B200 TC inspector must show B200 specs`);
+        }
+        if (step.id === 'pipe') {
+          assert.match(ch2.anchorHtml(v), /tcgen05/, `${where}: Step 7 anchor note must mention tcgen05`);
         }
       }
   for (const name of Object.keys(ch2.CH2_DRAWERS)) {

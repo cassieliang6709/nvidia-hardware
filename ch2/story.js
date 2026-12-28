@@ -257,7 +257,7 @@ const CH2_STEPS = [
     name: { zh: '算子融合', en: 'Kernel Fusion' },
     target: '.fuse-compare',
     ask: {
-      zh: () => '为什么把 4 个算子揉进 1 个 Kernel，HBM 流量能直接砍掉 75%？',
+      zh: () => '为什么把 4 个算子揉进 1 个 Kernel，激活 HBM 流量能直接砍掉 75%？',
       en: () => 'Why does fusing 4 ops into 1 kernel slash activation HBM traffic by 75%?',
     },
     gist: {
@@ -343,7 +343,7 @@ const CH2_ANCHORS = {
     {
       label: { zh: '最大驻留 Warp / SM', en: 'Max warps / SM' },
       value: (c) => SM_SPECS[c].maxWarpsSm,
-      text: (n) => `${n} (${n * 32} thr)`,
+      text: (n) => (lang === 'zh' ? `${n}（${n * 32} 线程）` : `${n} (${n * 32} thr)`),
     },
     {
       label: { zh: 'SM 数量', en: 'Total SMs' },
@@ -355,7 +355,7 @@ const CH2_ANCHORS = {
     {
       label: { zh: '寄存器堆 / SM', en: 'Register file / SM' },
       value: (c) => SM_SPECS[c].rfKB,
-      text: (n) => `${n} KB (65,536 regs)`,
+      text: (n) => (lang === 'zh' ? `${n} KB（65,536 个）` : `${n} KB (65,536 regs)`),
     },
     {
       label: { zh: 'TMEM / SM', en: 'TMEM / SM' },
@@ -423,8 +423,12 @@ const CH2_ANCHOR_NOTES = {
     en: 'H100/B200: 256 KB RF/SM, 256-reg/warp allocation granularity, 255 regs/thread cap. Rubin RF size is undisclosed; chart uses the 256 KB model.',
   },
   mem: {
-    zh: 'H100 / B200 每 SM 统一 256 KB L1+SMEM 池，单个 Block 最多配置 228 KB SMEM，均分为 32 个 4-byte Bank。',
-    en: 'H100/B200 unify 256 KB L1+SMEM per SM (up to 228 KB SMEM per block), banked into 32 × 4-byte banks.',
+    zh: 'H100 / B200 每 SM 统一 256 KB L1+SMEM 池，单 Block 最多配 228 KB SMEM，均分 32 个 4B Bank。col ^ r 适用于演示的 8 行 Tile（更宽 Tile 用更宽行掩码或 16B 分块 Swizzle）。',
+    en: 'H100/B200 unify 256 KB L1+SMEM per SM (up to 228 KB SMEM/block) across 32 × 4B banks. col ^ r targets this 8-row tile; wider tiles use wider row masks or 16B chunk swizzles.',
+  },
+  pipe: {
+    zh: 'Hopper 用 WGMMA + setmaxnreg；Blackwell 用单线程发射的 tcgen05.mma + TMEM 累加。选中 Rubin 时，右侧 CUDA/PTX 片段以 Blackwell tcgen05 指令作示意（Rubin PTX ISA 细节尚未公开）。',
+    en: 'Hopper uses WGMMA + setmaxnreg; Blackwell uses single-thread tcgen05.mma with TMEM accumulators. With Rubin selected, the CUDA/PTX pane shows Blackwell tcgen05 excerpts as Rubin PTX ISA details are undisclosed.',
   },
   fuse: {
     zh: '按 BF16 激活 [M, 4096] + FP8 权重 [4096, 4096]（16 MiB）估算，与第一章 FP8 Roofline 拐点（H100 591 / B200 563 / Rubin 795）严格对齐。',

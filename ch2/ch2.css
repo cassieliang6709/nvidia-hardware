@@ -496,4 +496,25 @@ svg.ch2-svg {
   svg.ch2-svg {
     min-width: 680px;
   }
+  #code .lines {
+    display: block;
+    overflow-x: auto;
+  }
+  #code .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    width: max-content;
+    min-width: 100%;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  #code .line small {
+    position: static;
+    order: -1;
+    flex: 0 0 34px;
+    padding: 0;
+    text-align: left;
+  }
 }

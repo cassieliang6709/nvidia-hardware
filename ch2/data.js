@@ -98,87 +98,144 @@ const SM_SPECS = {
   },
 };
 
-// Clickable SM sub-units for Step 1 inspector & code linkage.
+// Clickable SM sub-units for Step 1 inspector & code linkage (chip-aware roles).
 const SM_UNITS = {
   sched: {
     id: 'sched',
     stepHint: 'warp',
     name: { zh: 'Warp Scheduler + Dispatch', en: 'Warp Scheduler + Dispatch' },
     ptx: 'warp issue / stall',
-    role: {
-      zh: '每周期从驻留 Warp 中挑一个就绪的发射指令，0 开销切换以隐藏访存延迟。',
-      en: 'Picks a ready resident warp each cycle and issues with zero switching overhead to hide memory stalls.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: '负责每周期从驻留 Warp 中挑一个就绪的 0 开销发射。NVIDIA 尚未公开 Rubin 每 SM 的 Sub-core 与调度器数量。',
+            en: 'Issues a ready resident warp each cycle with zero switch overhead. Rubin per-SM sub-core and scheduler counts are undisclosed.',
+          }
+        : {
+            zh: '每 Sub-core 1 个（整 SM 4 个），每周期从最多 16 个驻留 Warp 中挑一个就绪的 0 开销发射，以隐藏访存延迟。',
+            en: '1 per sub-core (4 / SM), picking from up to 16 resident warps each cycle with zero switch overhead to hide memory stalls.',
+          },
   },
   rf: {
     id: 'rf',
     stepHint: 'regs',
     name: { zh: 'Register File（寄存器堆）', en: 'Register File' },
     ptx: '.reg .f32 %f<32>; setmaxnreg',
-    role: {
-      zh: '每个 Sub-core 64 KB（整 SM 256 KB = 65,536 个 32-bit 寄存器）。所有驻留 Warp 的上下文常驻于此，所以切换不用存栈。',
-      en: '64 KB per sub-core (256 KB / SM = 65,536 × 32-bit regs). Every resident warp keeps its state here so context switches are free.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: '驻留 Warp 的上下文常驻于片上寄存器堆。NVIDIA 尚未公开 Rubin 每 SM 的寄存器容量。',
+            en: 'Resident warp state lives in the on-chip register file so context switches are free. Rubin per-SM register capacity is undisclosed.',
+          }
+        : {
+            zh: '每个 Sub-core 64 KB（整 SM 256 KB = 65,536 个 32 位寄存器）。所有驻留 Warp 上下文常驻于此，所以切换不用存栈。',
+            en: '64 KB per sub-core (256 KB / SM = 65,536 × 32-bit regs). Every resident warp keeps its state here so context switches are free.',
+          },
   },
   cuda: {
     id: 'cuda',
     stepHint: 'gap',
     name: { zh: 'FP32 CUDA Cores', en: 'FP32 CUDA Cores' },
     ptx: 'fma.rn.f32 / add.f32',
-    role: {
-      zh: '每 Sub-core 32 个（整 SM 128 个），做标量/逐元素 FP32 算术（Add、RMSNorm、SiLU、Softmax 归约）。H100 全卡 67 TFLOPS。',
-      en: '32 per sub-core (128 / SM) for scalar and elementwise FP32 math (Add, RMSNorm, SiLU, Softmax reductions). 67 TFLOPS on H100.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: '负责标量与逐元素 FP32 算术（Add、RMSNorm、SiLU、Softmax 归约）。NVIDIA 尚未公开 Rubin 每 SM 的 FP32 核心数与标称峰值。',
+            en: 'Runs scalar and elementwise FP32 math (Add, RMSNorm, SiLU, Softmax reductions). Rubin per-SM FP32 core count and peak are undisclosed.',
+          }
+        : chipId === 'b200'
+          ? {
+              zh: '每 Sub-core 32 个（整 SM 128 个），做标量与逐元素 FP32 算术（Add、RMSNorm、SiLU、Softmax 归约）。B200 未单列官方非张量 FP32 峰值。',
+              en: '32 per sub-core (128 / SM) for scalar and elementwise FP32 math (Add, RMSNorm, SiLU, Softmax). B200 has no standalone official non-tensor FP32 spec.',
+            }
+          : {
+              zh: '每 Sub-core 32 个（整 SM 128 个），做标量与逐元素 FP32 算术（Add、RMSNorm、SiLU、Softmax 归约）。H100 全卡 67 TFLOPS。',
+              en: '32 per sub-core (128 / SM) for scalar and elementwise FP32 math (Add, RMSNorm, SiLU, Softmax reductions). 67 TFLOPS on H100.',
+            },
   },
   sfu: {
     id: 'sfu',
     stepHint: 'softmax',
     name: { zh: 'SFU（特殊函数单元）', en: 'SFU (Special Function Units)' },
     ptx: 'ex2.approx.ftz.f32 (MUFU.EX2)',
-    role: {
-      zh: '每 Sub-core 仅 4 个（整 SM 16 个），负责 exp2、rsqrt、rcp 等超越函数。每周期仅 16 次，是 Softmax 的头号瓶颈。',
-      en: 'Only 4 per sub-core (16 / SM) for transcendentals like exp2, rsqrt, and rcp. Just 16 ops/cycle/SM—the #1 Softmax bottleneck.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: '专门算 exp2、rsqrt、rcp 等超越函数，是 Softmax 的主要瓶颈。NVIDIA 尚未公开 Rubin 每 SM 的 SFU 数量。',
+            en: 'Computes transcendentals (exp2, rsqrt, rcp) and is a key Softmax bottleneck. Rubin per-SM SFU count is undisclosed.',
+          }
+        : {
+            zh: '每 Sub-core 仅 4 个（整 SM 16 个），负责 exp2、rsqrt、rcp 等超越函数。每周期仅 16 次，是 Softmax 的头号瓶颈。',
+            en: 'Only 4 per sub-core (16 / SM) for transcendentals like exp2, rsqrt, and rcp. Just 16 ops/cycle/SM—the #1 Softmax bottleneck.',
+          },
   },
   tc: {
     id: 'tc',
     stepHint: 'gap',
     name: { zh: 'Tensor Core', en: 'Tensor Core' },
     ptx: 'wgmma.mma_async / tcgen05.mma',
-    role: {
-      zh: '每 Sub-core 1 个（整 SM 4 个），单条指令吃进整个矩阵块。H100 稠密 FP8 达 1,979 TFLOPS，是 FP32 CUDA Core 的 29.5 倍。',
-      en: '1 per sub-core (4 / SM), executing a whole matrix tile per instruction. H100 dense FP8 hits 1,979 TFLOPS—29.5× FP32 CUDA Cores.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: '单条指令吃进整个矩阵块。Rubin 全卡（224 SM）FP8 稠密达 17,500 TFLOPS、FP4 稠密达 35,000 TFLOPS；每 SM 内部 Tensor Core 数量尚未公开。',
+            en: 'Executes a whole matrix tile per instruction. Rubin reaches 17,500 TFLOPS FP8 dense and 35,000 TFLOPS FP4 dense across 224 SMs; per-SM count is undisclosed.',
+          }
+        : chipId === 'b200'
+          ? {
+              zh: '每 Sub-core 1 个（整 SM 4 个，第 5 代），配合 TMEM 执行单线程发射的 tcgen05.mma。B200 稠密 FP8 达 4,500 TFLOPS、FP4 达 9,000 TFLOPS。',
+              en: '1 per sub-core (4 / SM, 5th-Gen), running single-thread tcgen05.mma into TMEM. B200 hits 4,500 TFLOPS FP8 dense and 9,000 TFLOPS FP4 dense.',
+            }
+          : {
+              zh: '每 Sub-core 1 个（整 SM 4 个，第 4 代），单条指令吃进整个矩阵块。H100 稠密 FP8 达 1,979 TFLOPS，是 FP32 CUDA Core 的 29.5 倍。',
+              en: '1 per sub-core (4 / SM, 4th-Gen), executing a whole matrix tile per instruction. H100 dense FP8 hits 1,979 TFLOPS—29.5× FP32 CUDA Cores.',
+            },
   },
   smem: {
     id: 'smem',
     stepHint: 'mem',
     name: { zh: 'SMEM / L1 共享池', en: 'SMEM / L1 Shared Pool' },
     ptx: 'ld.shared / st.shared (32 banks)',
-    role: {
-      zh: 'H100 / B200 每 SM 共 256 KB 片上 SRAM（最多配 228 KB 给 SMEM），切成 32 个 4-byte Bank，供 4 个 Sub-core 共享。',
-      en: '256 KB on-chip SRAM per SM on H100/B200 (up to 228 KB configurable SMEM), split into 32 4-byte banks shared by all 4 sub-cores.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: 'SM 内各 Sub-core 共享的片上高速工作台。NVIDIA 尚未公开 Rubin 每 SM 的 SMEM / L1 容量。',
+            en: 'Fast on-chip SRAM workbench shared inside an SM. Rubin per-SM SMEM / L1 capacity is undisclosed.',
+          }
+        : {
+            zh: '每 SM 共 256 KB 片上 SRAM（最多配 228 KB 给 SMEM），切成 32 个 4-byte Bank，供 4 个 Sub-core 共享。',
+            en: '256 KB on-chip SRAM per SM (up to 228 KB configurable SMEM), split into 32 4-byte banks shared by all 4 sub-cores.',
+          },
   },
   tmem: {
     id: 'tmem',
     stepHint: 'regs',
     name: { zh: 'TMEM（张量内存）', en: 'TMEM (Tensor Memory)' },
     ptx: 'tcgen05.alloc / tcgen05.ld',
-    role: {
-      zh: 'Blackwell 新增每 SM 256 KB 专用 2D 片上存储，与 256 KB 寄存器堆并存，接管 MMA 累加器，解放寄存器给 Softmax 等操作。',
-      en: 'Blackwell adds 256 KB of dedicated 2D on-chip SRAM per SM alongside the 256 KB register file, holding MMA accumulators.',
-    },
+    role: (chipId) =>
+      chipId === 'rubin'
+        ? {
+            zh: 'Rubin 延续 Blackwell 的专用张量内存（TMEM）累加架构以释放寄存器压力，但每 SM 具体容量尚未公开。',
+            en: 'Rubin continues Blackwell’s dedicated TMEM accumulator architecture to relieve register pressure, while exact per-SM capacity is undisclosed.',
+          }
+        : chipId === 'h100'
+          ? {
+              zh: 'H100 没有独立的 TMEM，WGMMA 累加器直接存放在 256 KB 寄存器堆中；Blackwell 起才引入专用 TMEM。',
+              en: 'H100 has no separate TMEM—WGMMA accumulators live in the 256 KB register file; dedicated TMEM arrives in Blackwell.',
+            }
+          : {
+              zh: 'Blackwell 新增每 SM 256 KB 专用 2D 片上存储，与 256 KB 寄存器堆并存，接管 tcgen05.mma 累加器，解放寄存器给 Softmax 等操作。',
+              en: 'Blackwell adds 256 KB of dedicated 2D on-chip SRAM per SM alongside the 256 KB register file, holding tcgen05.mma accumulators.',
+            },
   },
   tma: {
     id: 'tma',
     stepHint: 'pipe',
     name: { zh: 'TMA（张量内存加速器）', en: 'TMA (Tensor Memory Accelerator)' },
     ptx: 'cp.async.bulk.tensor.2d',
-    role: {
+    role: () => ({
       zh: '硬件异步搬运引擎：1 个线程发一条描述符指令，就能把 2D/3D 张量块从 HBM 搬进 SMEM 并自动 Swizzle，同时释放计算单元。',
       en: 'Hardware async copy engine: one thread issues a single descriptor to load a 2D/3D tile from HBM into SMEM with hardware swizzle.',
-    },
+    }),
   },
 };
 
@@ -411,7 +468,7 @@ function pipelineMetrics(mode) {
       const buf = i % 2 === 0 ? 'A' : 'B';
       const loadStart = i === 0 ? 0 : dLoad + (i - 1) * stride;
       const compStart = dLoad + i * stride;
-      lanes.tma.push({ tile: i, start: loadStart, len: dLoad, buf, label: `TMA T${i} (${buf})` });
+      lanes.tma.push({ tile: i, start: loadStart, len: dLoad, buf, label: `T${i} (${buf})` });
       lanes.tc.push({ tile: i, start: compStart, len: dMma, wg: 'All', label: `MMA T${i}` });
       lanes.sfu.push({ tile: i, start: compStart + dMma, len: dSm, wg: 'All', label: `Soft T${i}` });
     }

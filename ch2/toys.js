@@ -80,9 +80,9 @@ function smSvg(v) {
       `<g class="subcore-box">` +
       `<rect x="${x}" y="44" width="214" height="222" rx="6"/>` +
       svgText(x + 10, 61, 'sub-head', `Sub-core ${i} (SMSP)`) +
-      smUnitRect(v, 'sched', ix, 69, iw, 34, 'Warp Scheduler', 'Dispatch · 16 warps max', 'tone-n') +
-      smUnitRect(v, 'rf', ix, 108, iw, 36, `Register File · 64 KB`, '16,384 × 32-bit regs', 'tone-w') +
-      smUnitRect(v, 'cuda', ix, 149, iw, 34, `32 × FP32 CUDA Cores`, 'Scalar / Elementwise ALU', 'tone-n') +
+      smUnitRect(v, 'sched', ix, 69, iw, 34, 'Warp Scheduler', lang === 'zh' ? '发射 · 最多 16 Warp' : 'Dispatch · 16 warps max', 'tone-n') +
+      smUnitRect(v, 'rf', ix, 108, iw, 36, lang === 'zh' ? '寄存器堆 · 64 KB' : 'Register File · 64 KB', lang === 'zh' ? '16,384 个 32 位寄存器' : '16,384 × 32-bit regs', 'tone-w') +
+      smUnitRect(v, 'cuda', ix, 149, iw, 34, `32 × FP32 CUDA Cores`, lang === 'zh' ? '标量 / 逐元素 ALU' : 'Scalar / Elementwise ALU', 'tone-n') +
       smUnitRect(v, 'sfu', ix, 188, iw, 34, `4 × SFU (MUFU.EX2)`, 'exp2 / rsqrt / rcp', 'tone-x') +
       smUnitRect(v, 'tc', ix, 227, iw, 33, `1 × Tensor Core`, `${spec.tcGen} MMA`, 'tone-y') +
       '</g>';
@@ -96,7 +96,7 @@ function smSvg(v) {
       smUnitRect(v, 'tma', 730, 282, 204, 62, 'TMA Engine', lang === 'zh' ? '异步 2D 块搬运 + Swizzle' : 'Async 2D bulk copy + swizzle', 'tone-n');
   } else {
     pool =
-      smUnitRect(v, 'smem', 28, 282, 636, 62, `SMEM / L1 Shared Pool · ${spec.smemPoolKB} KB`, lang === 'zh' ? `4 个 Sub-core 共享 · 最高配 ${spec.smemMaxKB} KB SMEM · 32 Banks` : `Shared by all 4 sub-cores · up to ${spec.smemMaxKB} KB SMEM · 32 banks`, 'tone-w') +
+      smUnitRect(v, 'smem', 28, 282, 636, 62, lang === 'zh' ? `SMEM / L1 共享池 · ${spec.smemPoolKB} KB` : `SMEM / L1 Shared Pool · ${spec.smemPoolKB} KB`, lang === 'zh' ? `4 个 Sub-core 共享 · 最高配 ${spec.smemMaxKB} KB SMEM · 32 Banks` : `Shared by all 4 sub-cores · up to ${spec.smemMaxKB} KB SMEM · 32 banks`, 'tone-w') +
       smUnitRect(v, 'tma', 678, 282, 256, 62, 'TMA Engine', lang === 'zh' ? '异步 2D 块搬运 + Swizzle' : 'Async 2D bulk copy + swizzle', 'tone-n');
   }
 
@@ -398,10 +398,10 @@ function warpSvg(v) {
     '<path class="rule" d="M14 196H948"/>' +
     // SIMT lanes
     svgText(14, 224, 'zone-bold', headBot) +
-    svgText(14, 267, 'g-label', v.divergent ? 'Pass 1 (if)' : 'Pass 1 (all)') +
+    svgText(14, 267, 'g-label', v.divergent ? (lang === 'zh' ? '第 1 趟 (if)' : 'Pass 1 (if)') : (lang === 'zh' ? '第 1 趟 (全部)' : 'Pass 1 (all)')) +
     pass1 +
     (v.divergent
-      ? svgText(14, 305, 'g-label', 'Pass 2 (else)') + pass2
+      ? svgText(14, 305, 'g-label', lang === 'zh' ? '第 2 趟 (else)' : 'Pass 2 (else)') + pass2
       : svgText(laneX0, 308, 'u-sub', lang === 'zh' ? '所有 32 个线程执行同一条指令，无需遮蔽（1× 周期，100% 通道效率）' : 'All 32 lanes follow the same instruction with no masking (1× cycles, 100% lane efficiency)')) +
     (v.divergent
       ? svgText(laneX0, 340, 'callout-x', lang === 'zh' ? '结果：同一段代码跑了 2 趟（2× 周期），每趟 16 个线程被硬件掩码关掉！' : 'Result: 2 serial passes (2× cycles), with 16 lanes predicated off on each pass!')
@@ -490,12 +490,21 @@ function regsSvg(v) {
         ) +
         '</g>';
 
+  const cliffHead =
+    v.chipId === 'rubin'
+      ? lang === 'zh'
+        ? 'Occupancy 阶梯悬崖（256 KB 示意模型 · Rubin RF 未公开）'
+        : 'Occupancy Cliff (256 KB model · Rubin RF undisclosed)'
+      : lang === 'zh'
+        ? 'Occupancy 阶梯悬崖（H100 / B200 · 256 KB RF）'
+        : 'Occupancy Cliff Step Function (H100 / B200 · 256 KB RF)';
+
   return (
     `<svg class="chip ch2-svg" viewBox="0 0 962 356" role="group" aria-label="Register Occupancy Cliff">` +
-    svgText(cl, 18, 'zone-bold', lang === 'zh' ? 'Occupancy 阶梯悬崖（H100 / B200 · 256 KB RF）' : 'Occupancy Cliff Step Function (H100 / B200 · 256 KB RF)') +
+    svgText(cl, 18, 'zone-bold', cliffHead) +
     // Spill zone shading
     `<rect class="spill-zone" x="${spillX}" y="${ct}" width="${cr - spillX}" height="${cb - ct}"/>` +
-    svgText(spillX + (cr - spillX) / 2, ct + 18, 'callout-x', 'Spill', 'middle') +
+    svgText(spillX + (cr - spillX) / 2, ct + 18, 'callout-x', lang === 'zh' ? '溢出区' : 'Spill', 'middle') +
     // Grid ticks
     yTicks
       .map(
@@ -570,8 +579,12 @@ function memSvg(v) {
           ? '1 × 128B 缓存行（全部 32 线程命中同一行 · 100% 有效带宽）'
           : '1 × 128B cache line (all 32 threads coalesce · 100% bus efficiency)'
         : i === shownLines - 1 && coal.tx > shownLines
-          ? `… (${coal.tx} lines)`
-          : `Line ${i}`;
+          ? lang === 'zh'
+            ? `…（共 ${coal.tx} 行）`
+            : `… (${coal.tx} lines)`
+          : lang === 'zh'
+            ? `缓存行 ${i}`
+            : `Line ${i}`;
     cacheLines +=
       `<rect class="cl-box ${coal.tx === 1 ? 'y' : 'x'}" x="${lx}" y="92" width="${lineW}" height="28" rx="4"/>` +
       svgText(lx + lineW / 2, 110, 'cl-txt', label, 'middle');
@@ -789,9 +802,9 @@ function fuseSvg(v) {
     `<path class="fw-y" d="M559 152V116" marker-end="url(#ch2-arr-y)"/>` +
     `<path class="fw-y" d="M877 114V146" marker-end="url(#ch2-arr-y)"/>` +
     `<rect class="hbm-strip y" x="512" y="152" width="420" height="34" rx="4"/>` +
-    svgText(559, 174, 'u-sub', `Read A (${m.tensorMiB} MiB)`, 'middle') +
+    svgText(559, 174, 'u-sub', lang === 'zh' ? `读 A (${m.tensorMiB} MiB)` : `Read A (${m.tensorMiB} MiB)`, 'middle') +
     svgText(722, 174, 'u-title y', '−75% HBM', 'middle') +
-    svgText(877, 174, 'u-sub', `Write Y (${m.tensorMiB} MiB)`, 'middle') +
+    svgText(877, 174, 'u-sub', lang === 'zh' ? `写 Y (${m.tensorMiB} MiB)` : `Write Y (${m.tensorMiB} MiB)`, 'middle') +
     svgText(512, 214, 'r-metric y', `${num(m.fusedActMiB)} MiB (−75%)`, 'start') +
     svgText(932, 214, 'u-sub', lang === 'zh' ? `含 16 MiB 权重共 ${num(m.fusedTotalMiB)} MiB` : `${num(m.fusedTotalMiB)} MiB incl. 16 MiB W`, 'end') +
     '</g>' +
@@ -842,7 +855,7 @@ function smInspector(v) {
   return (
     `<div class="calc">` +
     `<div class="formula-row"><span class="u-pick-title">${pick(u.name)}</span><span class="seg">${pills}</span></div>` +
-    `<p class="budget">${pick(u.role)}</p>` +
+    `<p class="budget">${pick(u.role(v.chipId))}</p>` +
     `<p class="note">PTX / CUDA: <code>${escapeHtml(u.ptx)}</code></p>` +
     `</div>` +
     `<div class="bars"><h3>${pick({ zh: `${v.chip.name} 单个 SM 配额`, en: `${v.chip.name} per-SM budget` })}</h3>` +
@@ -958,15 +971,15 @@ function regsInspector(v) {
   return (
     `<div class="calc">` +
     `<label class="slider"><span>${pick({ zh: '每线程寄存器数（regs / thread）', en: 'Registers per thread' })}</span>` +
-    `<output>${v.regs} regs${m.spillRegs > 0 ? ' (Spill!)' : ''}</output>` +
+    `<output>${v.regs} ${lang === 'zh' ? '个' : 'regs'}${m.spillRegs > 0 ? (lang === 'zh' ? '（溢出！）' : ' (Spill!)') : ''}</output>` +
     `<input type="range" id="regs-slider" data-key="regs-slider" min="16" max="288" step="1" value="${v.regs}" aria-valuetext="${v.regs}"></label>` +
     `<div class="formula-row">${presetSeg}</div>` +
     (m.spillRegs > 0 ? `<p class="budget warn-txt"><b>${ui('spillWarn')}</b></p>` : '') +
     `</div>` +
     `<div class="bars"><h3>${pick({ zh: '256 KB RF 实算结果', en: 'Exact 256 KB RF calculation' })}</h3>` +
     barRow('Occupancy', m.occupancy, `${m.activeWarps} / 64 (${percent(m.occupancy)})`, m.spillRegs > 0 ? 'now xbar' : 'now tc', 1) +
-    barRow(pick({ zh: '每 Warp 对齐', en: 'Regs / warp' }), m.regsPerWarp / 8192, `${num(m.regsPerWarp)} regs`, 'now w', 1) +
-    barRow(pick({ zh: 'RF 碎片浪费', en: 'Fragmentation' }), m.wastedRegs / 65536, `${num(m.wastedRegs)} regs`, 'now', 1) +
+    barRow(pick({ zh: '每 Warp 对齐', en: 'Regs / warp' }), m.regsPerWarp / 8192, `${num(m.regsPerWarp)} ${lang === 'zh' ? '个' : 'regs'}`, 'now w', 1) +
+    barRow(pick({ zh: 'RF 碎片浪费', en: 'Fragmentation' }), m.wastedRegs / 65536, `${num(m.wastedRegs)} ${lang === 'zh' ? '个' : 'regs'}`, 'now', 1) +
     `</div>`
   );
 }
@@ -995,8 +1008,8 @@ function memInspector(v) {
     })}</p>` +
     `</div>` +
     `<div class="bars"><h3>${pick({ zh: '带宽与 Bank 利用率', en: 'Bus & SMEM bank efficiency' })}</h3>` +
-    barRow(pick({ zh: '全局合并效率', en: 'Coalescing eff.' }), coal.efficiency, `${percent(coal.efficiency)} (${coal.tx} tx)`, coal.tx === 1 ? 'now tc' : 'now xbar', 1) +
-    barRow(pick({ zh: 'SMEM 并发度', en: 'SMEM bank util' }), bank.activeBanks / 32, `${bank.activeBanks}/32 banks (${bank.maxWaves}w)`, bank.maxWaves === 1 ? 'now tc' : 'now xbar', 1) +
+    barRow(pick({ zh: '全局合并效率', en: 'Coalescing eff.' }), coal.efficiency, lang === 'zh' ? `${percent(coal.efficiency)}（${coal.tx} 次）` : `${percent(coal.efficiency)} (${coal.tx} tx)`, coal.tx === 1 ? 'now tc' : 'now xbar', 1) +
+    barRow(pick({ zh: 'SMEM 并发度', en: 'SMEM bank util' }), bank.activeBanks / 32, lang === 'zh' ? `${bank.activeBanks}/32 Bank（${bank.maxWaves} 拍）` : `${bank.activeBanks}/32 banks (${bank.maxWaves}w)`, bank.maxWaves === 1 ? 'now tc' : 'now xbar', 1) +
     `</div>`
   );
 }
@@ -1017,7 +1030,7 @@ function pipeInspector(v) {
   return (
     `<div class="calc">` +
     `<div class="formula-row">${modeSeg}</div>` +
-    `<p class="verdict">${m.total} ${ui('ticks')}<small>${num(m.speedup, 2)}× vs Sync · TC ${percent(m.tcUtil)}</small></p>` +
+    `<p class="verdict">${m.total} ${ui('ticks')}<small>${lang === 'zh' ? `相对串行 ${num(m.speedup, 2)}× · TC ${percent(m.tcUtil)}` : `${num(m.speedup, 2)}× vs Sync · TC ${percent(m.tcUtil)}`}</small></p>` +
     `<p class="budget">${pick({
       zh: '同步串行让 Tensor Core 空等；双缓冲藏起搬运；Warp Specialization 让 TMA、MMA、Softmax 三线并行。',
       en: 'Sync leaves Tensor Cores idle; double buffering hides loads; Warp Specialization overlaps TMA, MMA, and Softmax together.',
@@ -1058,7 +1071,7 @@ function fuseInspector(v) {
     })}</p>` +
     `</div>` +
     `<div class="bars"><h3>${pick({ zh: '激活 HBM 流量对比', en: 'Activation HBM traffic' })}</h3>` +
-    barRow(ui('unfused'), 1, `${num(m.unfusedActMiB)} MiB (4 trips)`, 'now w', 1) +
+    barRow(ui('unfused'), 1, lang === 'zh' ? `${num(m.unfusedActMiB)} MiB（4 趟）` : `${num(m.unfusedActMiB)} MiB (4 trips)`, 'now w', 1) +
     barRow(ui('fused'), 0.25, `${num(m.fusedActMiB)} MiB (−75%)`, 'now tc', 1) +
     barRow(
       `${v.chip.name} AI`,
