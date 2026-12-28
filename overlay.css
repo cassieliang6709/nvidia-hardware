@@ -1,0 +1,129 @@
+/* reference drawer */
+#drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(760px, 100vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px 32px 40px;
+  border: 0;
+  color: var(--ink);
+  overflow-y: auto;
+}
+#drawer::backdrop {
+  background: rgb(20 24 28 / 45%);
+}
+#drawer > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+#drawer h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+#drawer [data-close] {
+  padding: 5px 12px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.drawer-body .scroll {
+  overflow-x: auto;
+}
+.drawer-body table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.drawer-body th,
+.drawer-body td {
+  padding: 8px 12px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+.drawer-body tbody th {
+  width: 26%;
+  font-weight: 400;
+  color: var(--muted);
+}
+.drawer-body .mine {
+  color: var(--y);
+  font-weight: 600;
+}
+.drawer-body p {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.drawer-body .sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.drawer-body a {
+  color: var(--w);
+}
+.drawer-body dl {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 14px 20px;
+}
+.drawer-body dt {
+  font-weight: 600;
+}
+.drawer-body dd {
+  color: var(--muted);
+}
+
+/* tour */
+.tour-spot {
+  position: fixed;
+  z-index: 20;
+  border-radius: 8px;
+  box-shadow: 0 0 0 200vmax rgb(20 24 28 / 58%);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  z-index: 21;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 22%);
+}
+.tour-card h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tour-card p {
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+.tour-card div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour-card span {
+  margin-right: auto;
+  font: 12px var(--mono);
+  color: var(--faint);
+}
+@media (max-width: 600px) {
+  #drawer {
+    padding: 16px;
+  }
+  .drawer-body dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .drawer-body dd {
+    margin-bottom: 12px;
+  }
+}
