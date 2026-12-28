@@ -76,16 +76,25 @@ for (const language of ['zh', 'en']) {
   assert.doesNotMatch(sparseOn('b200'), /not 2×|不是 2 倍/);
 }
 
-// --- Shared chapter switcher checks ---
+// --- Shared chapter switcher checks (Full 4-Chapter Navigation) ---
 const chSource = readFileSync(new URL('../chapters.js', import.meta.url), 'utf8');
 const chMod = vm.runInNewContext(chSource + '\n({ CHAPTERS, chaptersHtml, chapterCtaHtml })', { URLSearchParams });
-assert.ok(chMod.CHAPTERS.length >= 3);
+assert.equal(chMod.CHAPTERS.length, 4, 'Must register all 4 chapters');
+assert.deepEqual(
+  [...chMod.CHAPTERS.map((c) => c.id)],
+  ['ch1', 'ch2', 'ch3', 'ch4'],
+);
 for (const language of ['zh', 'en']) {
-  for (const id of ['ch1', 'ch2', 'ch3']) {
-    const html = chMod.chaptersHtml(id, language, 'h100') + chMod.chapterCtaHtml(id, language, 'h100');
+  for (const id of ['ch1', 'ch2', 'ch3', 'ch4']) {
+    const navHtml = chMod.chaptersHtml(id, language, 'h100');
+    const ctaHtml = chMod.chapterCtaHtml(id, language, 'h100');
+    const html = navHtml + ctaHtml;
     assert.doesNotMatch(html, /undefined|NaN|\[object/, `chapters/${language}/${id}`);
     if (language === 'en') assert.doesNotMatch(html, HAN, `chapters/en/${id}`);
+    assert.ok(navHtml.includes('./ch4.html'), `chapters/${language}/${id}: must link to ch4.html`);
   }
+  assert.ok(chMod.chapterCtaHtml('ch3', language, 'h100').includes('./ch4.html'), `ch3 CTA must flow to ch4 (${language})`);
+  assert.ok(chMod.chapterCtaHtml('ch4', language, 'h100').includes('./index.html?lang='), `ch4 CTA must link back to Ch1 (${language})`);
 }
 
 // --- Chapter 2 checks (SM Microscope) ---
@@ -391,6 +400,240 @@ for (const language of ['zh', 'en']) {
     const html = ch3.drawerHtml(name, 'h100');
     assert.doesNotMatch(html, /undefined|\[object|\bnull\b/, `ch3/${language}/${name}`);
     if (language === 'en') assert.doesNotMatch(html, HAN, `ch3/${language}/${name}`);
+  }
+}
+
+// --- Chapter 4 checks (Multi-GPU Communication & PD Disaggregation) ---
+const ch4Files = ['data.js', 'ch4/data.js', 'ch4/i18n.js', 'ch4/story.js', 'ch4/code.js', 'ch4/toys.js'];
+const ch4Source = ch4Files
+  .map((name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'))
+  .join('\n');
+const ch4Exported =
+  '({ CHIPS, CHIP_IDS, CH4_CHIP_SPECS, INTERCONNECT_LINKS, COLL_INIT_GRID, COLL_SUMS, CH4_STEPS, CH4_UI, CH4_ANCHORS, CH4_CODE_TABS, CH4_DRAWERS, ladderMetrics, collectiveTraffic, collectiveMaxTick, collectiveState, parallelMetrics, smContentionMetrics, overlapMetrics, pdMetrics, setLangForTest: (l) => (lang = l), stageHtml, inspectorHtml, anchorHtml, drawerHtml })';
+const ch4 = vm.runInNewContext(ch4Source + '\n' + ch4Exported);
+
+// Step 1 math assertions: explicit Unidir vs Bidir bandwidth & transfer times for 16 MB
+const lad16 = ch4.ladderMetrics(16, 'h100');
+const byId = Object.fromEntries(lad16.rows.map((r) => [r.id, r]));
+assert.equal(byId.ib_ndr.unidirGBs, 50);
+assert.equal(byId.ib_ndr.bidirGBs, 100);
+assert.equal(byId.ib_ndr.timeUs, 320);
+assert.equal(byId.pcie5.unidirGBs, 64);
+assert.equal(byId.pcie5.bidirGBs, 128);
+assert.equal(byId.pcie5.timeUs, 250);
+assert.equal(byId.ib_xdr.unidirGBs, 100);
+assert.equal(byId.ib_xdr.timeUs, 160);
+assert.equal(byId.nvl4.unidirGBs, 450);
+assert.equal(byId.nvl4.bidirGBs, 900);
+assert.ok(Math.abs(byId.nvl4.timeUs - (16 / 450) * 1000) < 1e-6);
+assert.equal(byId.nvl5.unidirGBs, 900);
+assert.equal(byId.nvl5.bidirGBs, 1800);
+assert.ok(Math.abs(byId.nvl5.timeUs - (16 / 900) * 1000) < 1e-6);
+assert.equal(byId.nvl6.unidirGBs, 1800);
+assert.equal(byId.nvl6.bidirGBs, 3600);
+assert.ok(Math.abs(byId.nvl6.timeUs - (16 / 1800) * 1000) < 1e-6);
+
+// Step 2 math assertions: Collectives exact end-states & Ring vs SHARP traffic (N=4 and N=72)
+for (const topo of ['ring', 'tree', 'sharp']) {
+  const maxT = ch4.collectiveMaxTick('allreduce', topo);
+  const done = ch4.collectiveState('allreduce', topo, maxT);
+  for (let g = 0; g < 4; g++) {
+    assert.deepEqual(
+      [...done.grid[g].map((c) => c.val)],
+      [4, 5, 6, 9],
+      `All-Reduce (${topo}) GPU ${g} must finish with exact column sums [4,5,6,9]`,
+    );
+  }
+}
+const rsDone = ch4.collectiveState('reducescatter', 'ring', 3);
+for (let g = 0; g < 4; g++) {
+  assert.equal(rsDone.grid[g][g].val, ch4.COLL_SUMS[g], `Reduce-Scatter GPU ${g} owns shard ${g}`);
+}
+const agDone = ch4.collectiveState('allgather', 'ring', 3);
+for (let g = 0; g < 4; g++) {
+  assert.deepEqual([...agDone.grid[g].map((c) => c.val)], [10, 20, 30, 40], `All-Gather GPU ${g}`);
+}
+const a2aDone = ch4.collectiveState('alltoall', 'mesh', 3);
+for (let g = 0; g < 4; g++) {
+  for (let s = 0; s < 4; s++) {
+    assert.equal(a2aDone.grid[g][s].val, ch4.COLL_INIT_GRID[s][g], `All-to-All exact transpose [${g}][${s}]`);
+  }
+}
+const ring4 = ch4.collectiveTraffic('allreduce', 'ring', 4);
+const sharp4 = ch4.collectiveTraffic('allreduce', 'sharp', 4);
+const sharp72 = ch4.collectiveTraffic('allreduce', 'sharp', 72);
+assert.equal(ring4.sendMult, 1.5);
+assert.equal(sharp4.sendMult, 1.0);
+assert.ok(Math.abs(sharp4.savingsVsRing - 1 / 3) < 1e-6);
+assert.ok(Math.abs(sharp72.savingsVsRing - 35 / 71) < 1e-6, 'SHARP saves 49.3% (~50%) at NVL72');
+
+// Step 3 math assertions: TP / PP 1F1B bubble / EP skew straggler
+const pp4 = ch4.parallelMetrics('pp', 'h100', 4, 'balanced');
+const pp8 = ch4.parallelMetrics('pp', 'h100', 8, 'balanced');
+const pp16 = ch4.parallelMetrics('pp', 'h100', 16, 'balanced');
+assert.ok(Math.abs(pp4.ppBubble - 3 / 7) < 1e-6);
+assert.ok(Math.abs(pp8.ppBubble - 3 / 11) < 1e-6);
+assert.ok(Math.abs(pp16.ppBubble - 3 / 19) < 1e-6);
+const epBal = ch4.parallelMetrics('ep', 'h100', 4, 'balanced');
+const epSkw = ch4.parallelMetrics('ep', 'h100', 4, 'skewed');
+assert.equal(epBal.epStragglerMult, 1);
+assert.equal(epBal.epIdleShare, 0);
+assert.equal(epSkw.epStragglerMult, 2.5);
+assert.ok(Math.abs(epSkw.epUtil - 0.4) < 1e-6);
+
+// Step 4 math assertions: SM contention across H100 (132), B200 (148), Rubin (224)
+assert.equal(ch4.smContentionMetrics('h100', 'nccl_sm', 16).totalSMs, 132);
+assert.ok(Math.abs(ch4.smContentionMetrics('h100', 'nccl_sm', 16).smLossShare - 16 / 132) < 1e-6);
+assert.equal(ch4.smContentionMetrics('b200', 'nccl_sm', 16).totalSMs, 148);
+assert.equal(ch4.smContentionMetrics('rubin', 'nccl_sm', 16).totalSMs, 224);
+assert.equal(ch4.smContentionMetrics('h100', 'ce_sharp', 16).commSMs, 2);
+assert.equal(ch4.smContentionMetrics('h100', 'ibgda', 16).launchJitterUs, 6);
+
+// Step 5 math assertions: Chunked Overlap & DualPipe exact makespan
+const ov1 = ch4.overlapMetrics('chunked', 1);
+const ov2 = ch4.overlapMetrics('chunked', 2);
+const ov4 = ch4.overlapMetrics('chunked', 4);
+const ov8 = ch4.overlapMetrics('chunked', 8);
+const ovDp = ch4.overlapMetrics('dualpipe', 4);
+assert.equal(ov1.makespanUs, 400);
+assert.equal(ov1.exposedShare, 1);
+assert.equal(ov1.speedup, 1);
+assert.equal(ov2.makespanUs, 324);
+assert.equal(ov4.makespanUs, 292);
+assert.equal(ov8.makespanUs, 288);
+assert.equal(ovDp.makespanUs, 252);
+assert.ok(ovDp.hiddenShare > 0.92);
+
+// Step 6 math assertions: PD Disaggregation KV bytes match Ch3 Step 6 exactly
+const pdCol = ch4.pdMetrics('h100', 'colocated', 32, 'fp16', 'ib_ndr');
+const pdDis16 = ch4.pdMetrics('h100', 'disagg', 32, 'fp16', 'ib_ndr');
+const pdDis8 = ch4.pdMetrics('h100', 'disagg', 32, 'fp8', 'ib_ndr');
+const pdNvl = ch4.pdMetrics('b200', 'disagg', 4, 'fp8', 'nvl5');
+assert.equal(pdCol.bytesPerToken, 327680, 'Ch4 Step 6 FP16 KV bytes/tok must match Ch3 Step 6');
+assert.equal(pdDis8.bytesPerToken, 163840, 'Ch4 Step 6 FP8 KV bytes/tok must halve FP16');
+assert.equal(pdCol.kvTransferMs, 0);
+assert.equal(pdCol.sloViolated, true);
+assert.equal(pdDis16.sloViolated, false);
+assert.ok(Math.abs(pdDis16.kvTransferMs / pdDis8.kvTransferMs - 2) < 1e-6);
+assert.ok(pdNvl.kvTransferMs < 1.0, '4K FP8 KV over NVLink 5 NVL72 must be sub-millisecond');
+
+// Ch4 UI bilingual parity
+for (const [key, pair] of Object.entries(ch4.CH4_UI)) {
+  assert.ok(pair.zh && pair.en, `CH4_UI.${key} needs both languages`);
+}
+
+// Ch4 code tab step coverage & max line length <= 52 chars
+const ch4StepIds = ch4.CH4_STEPS.map((s) => s.id);
+assert.equal(ch4StepIds.length, 6);
+for (const chip of Object.values(ch4.CHIPS)) {
+  for (const [tab, { lines }] of Object.entries(ch4.CH4_CODE_TABS)) {
+    const list = lines(chip);
+    const covered = new Set(list.flatMap(([, owners]) => owners));
+    assert.deepEqual([...covered].sort(), [...ch4StepIds].sort(), `ch4 ${tab} on ${chip.name} covers 6 steps`);
+    for (const [text] of list) {
+      assert.ok(text.length <= 52, `ch4 ${tab} line too long (${text.length} > 52): ${text}`);
+    }
+  }
+}
+
+// Render every Ch4 step x chip x language x interactive variants (including all baselines!)
+const CH4_STRAY_EN_IN_ZH =
+  /\b(One-way|vs IB NDR|1\.0× base|Tick \d|Barrier stall|Double Binary Tree|Balanced|Skewed Hot Expert|Active compute|Pipeline bubble|Effective Concurrent|Serial baseline|Exposed comm|Meets ITL SLO|Violates ITL SLO|Time to First Token|in-switch sum)\b/;
+const ch4Variants = [
+  {
+    sizeMB: 16,
+    collOp: 'allreduce',
+    collTopo: 'ring',
+    collTick: 0,
+    collPlaying: false,
+    parMode: 'pp',
+    ppMicrobatches: 4,
+    epSkew: 'balanced',
+    smStrat: 'nccl_sm',
+    ncclSMs: 16,
+    ovMode: 'chunked',
+    ovChunks: 1,
+    pdMode: 'colocated',
+    pdSeqK: 32,
+    pdKvPrec: 'fp16',
+    pdFabric: 'ib_ndr',
+  },
+  {
+    sizeMB: 64,
+    collOp: 'allreduce',
+    collTopo: 'sharp',
+    collTick: 2,
+    collPlaying: false,
+    parMode: 'ep',
+    ppMicrobatches: 16,
+    epSkew: 'skewed',
+    smStrat: 'ce_sharp',
+    ncclSMs: 24,
+    ovMode: 'dualpipe',
+    ovChunks: 8,
+    pdMode: 'disagg',
+    pdSeqK: 4,
+    pdKvPrec: 'fp8',
+    pdFabric: 'nvl5',
+  },
+  {
+    sizeMB: 4,
+    collOp: 'alltoall',
+    collTopo: 'tree',
+    collTick: 3,
+    collPlaying: false,
+    parMode: 'tp',
+    ppMicrobatches: 8,
+    epSkew: 'balanced',
+    smStrat: 'ibgda',
+    ncclSMs: 8,
+    ovMode: 'chunked',
+    ovChunks: 4,
+    pdMode: 'disagg',
+    pdSeqK: 64,
+    pdKvPrec: 'fp16',
+    pdFabric: 'ib_xdr',
+  },
+];
+
+for (const language of ['zh', 'en']) {
+  ch4.setLangForTest(language);
+  for (const step of ch4.CH4_STEPS)
+    for (const chipId of ch4.CHIP_IDS)
+      for (const variant of ch4Variants) {
+        const v = { ...variant, step, chipId, chip: ch4.CHIPS[chipId] };
+        const parts = ['ask', 'gist', 'look', 'think', 'answer'].map((p) => step[p][language](v));
+        const html = [...parts, ch4.stageHtml(v), ch4.inspectorHtml(v), ch4.anchorHtml(v)].join('\n');
+        const where = `ch4/${language}/${step.id}/${chipId}`;
+        assert.ok(parts.every(Boolean), `${where}: missing lesson part`);
+        assert.doesNotMatch(html, /undefined|NaN|\bnull\b|\[object/, where);
+        if (language === 'en') assert.doesNotMatch(html, HAN, where);
+        if (language === 'zh') assert.doesNotMatch(html, CH4_STRAY_EN_IN_ZH, `${where}: stray English in zh`);
+
+        // Honest Rubin undisclosed check
+        if (chipId === 'rubin' && (step.id === 'ladder' || step.id === 'collectives' || step.id === 'smcontention')) {
+          assert.match(html, language === 'zh' ? /未公开/ : /Undisclosed/i, `${where}: Rubin must disclose unknown NIC/SHARP/channel details`);
+        }
+
+        // Baseline-gist sanity checks (never claim reduction from X to X)
+        if (step.id === 'overlap' && variant.ovMode === 'chunked' && variant.ovChunks === 1) {
+          const gist = step.gist[language](v);
+          assert.doesNotMatch(gist, /400 µs.*降到.*400 µs|from.*400 µs.*to.*400 µs/, `${where}: chunks=1 baseline must not claim reduction`);
+          assert.match(gist, language === 'zh' ? /串行基线/ : /serial baseline/, `${where}: chunks=1 must state serial baseline`);
+        }
+        if (step.id === 'parallel' && variant.parMode === 'pp' && variant.ppMicrobatches === 4) {
+          const gist = step.gist[language](v);
+          assert.doesNotMatch(gist, /42\.9%.*压低到.*42\.9%|42\.9%.*down to.*42\.9%/, `${where}: m=4 baseline must not claim bubble reduction`);
+        }
+        if (step.id === 'pd' && variant.pdMode === 'colocated') {
+          const gist = step.gist[language](v);
+          assert.match(gist, /0 ms/, `${where}: colocated baseline must note 0 ms KV transfer`);
+        }
+      }
+  for (const name of Object.keys(ch4.CH4_DRAWERS)) {
+    const html = ch4.drawerHtml(name, 'h100');
+    assert.doesNotMatch(html, /undefined|NaN|\bnull\b|\[object/, `ch4/${language}/${name}`);
+    if (language === 'en') assert.doesNotMatch(html, HAN, `ch4/${language}/${name}`);
   }
 }
 
