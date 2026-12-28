@@ -79,9 +79,9 @@ for (const language of ['zh', 'en']) {
 // --- Shared chapter switcher checks ---
 const chSource = readFileSync(new URL('../chapters.js', import.meta.url), 'utf8');
 const chMod = vm.runInNewContext(chSource + '\n({ CHAPTERS, chaptersHtml, chapterCtaHtml })', { URLSearchParams });
-assert.ok(chMod.CHAPTERS.length >= 2);
+assert.ok(chMod.CHAPTERS.length >= 3);
 for (const language of ['zh', 'en']) {
-  for (const id of ['ch1', 'ch2']) {
+  for (const id of ['ch1', 'ch2', 'ch3']) {
     const html = chMod.chaptersHtml(id, language, 'h100') + chMod.chapterCtaHtml(id, language, 'h100');
     assert.doesNotMatch(html, /undefined|NaN|\[object/, `chapters/${language}/${id}`);
     if (language === 'en') assert.doesNotMatch(html, HAN, `chapters/en/${id}`);
@@ -214,6 +214,183 @@ for (const language of ['zh', 'en']) {
     const html = ch2.drawerHtml(name, 'h100');
     assert.doesNotMatch(html, /undefined|NaN|\[object/, `ch2/${language}/${name}`);
     if (language === 'en') assert.doesNotMatch(html, HAN, `ch2/${language}/${name}`);
+  }
+}
+
+// --- Chapter 3 checks (Precision & Quantization: BF16 -> FP8 -> NVFP4) ---
+const ch3Files = ['data.js', 'ch3/data.js', 'ch3/i18n.js', 'ch3/story.js', 'ch3/code.js', 'ch3/toys.js'];
+const ch3Source = ch3Files
+  .map((name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'))
+  .join('\n');
+const ch3Exported =
+  '({ CHIPS, CHIP_IDS, CH3_CHIP_SPECS, FLOAT_FORMATS, FLOAT_FORMAT_IDS, NVFP4_CODEBOOK, E4M3_CODEBOOK, CH3_STEPS, CH3_UI, CH3_ANCHORS, CH3_CODE_TABS, CH3_DRAWERS, bitsFromString, makePresetBits, decodeFloatBits, outlierMetrics, scalingMetrics, regimeMetrics, swampingMetrics, promotionErrorFor, kvLedgerMetrics, setLangForTest: (l) => (lang = l), stageHtml, inspectorHtml, anchorHtml, drawerHtml })';
+const ch3 = vm.runInNewContext(ch3Source + '\n' + ch3Exported);
+
+// Step 1 math assertions: exact bit decoding for FP32, BF16, FP16, FP8 E4M3, FP8 E5M2, NVFP4 E2M1
+assert.deepEqual([...ch3.NVFP4_CODEBOOK], [-6, -4, -3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4, 6]);
+assert.equal(ch3.decodeFloatBits('fp8_e4m3', ch3.makePresetBits('fp8_e4m3', 'max')).value, 448);
+assert.equal(ch3.decodeFloatBits('fp8_e4m3', ch3.makePresetBits('fp8_e4m3', 'minSub')).value, 2 ** -9);
+assert.equal(ch3.decodeFloatBits('fp8_e4m3', ch3.makePresetBits('fp8_e4m3', 'special')).kind, 'nan');
+assert.equal(ch3.decodeFloatBits('fp8_e5m2', ch3.makePresetBits('fp8_e5m2', 'max')).value, 57344);
+assert.equal(ch3.decodeFloatBits('fp8_e5m2', ch3.bitsFromString('01111100')).kind, 'inf');
+assert.equal(ch3.decodeFloatBits('fp16', ch3.makePresetBits('fp16', 'max')).value, 65504);
+assert.equal(ch3.decodeFloatBits('nvfp4', ch3.makePresetBits('nvfp4', 'max')).value, 6);
+assert.equal(ch3.decodeFloatBits('nvfp4', ch3.makePresetBits('nvfp4', 'minSub')).value, 0.5);
+assert.equal(ch3.decodeFloatBits('nvfp4', ch3.makePresetBits('nvfp4', 'special')).kind, 'zero');
+for (const fmtId of ch3.FLOAT_FORMAT_IDS) {
+  assert.equal(ch3.decodeFloatBits(fmtId, ch3.makePresetBits(fmtId, 'one')).value, 1, `${fmtId} preset 1.0`);
+}
+
+// Step 2 math assertions: Outlier collapse
+const outClean = ch3.outlierMetrics(0.8, 'int4');
+const outDisaster = ch3.outlierMetrics(12.0, 'int4');
+assert.equal(outClean.zeroedCount, 0);
+assert.equal(outDisaster.zeroedCount, 7); // all 7 normal activations crushed to 0 at 12.0
+assert.ok(outClean.normalSqnrDb > 24 && outDisaster.normalSqnrDb < 0.1);
+const outNv4 = ch3.outlierMetrics(12.0, 'nvfp4');
+assert.ok(outNv4.zeroedCount < outDisaster.zeroedCount, 'NVFP4 zeros fewer normals than uniform INT4');
+
+// Step 3 math assertions: Block scaling & NVFP4 2-level scaling
+const scTensor = ch3.scalingMetrics('per_tensor');
+const scChan = ch3.scalingMetrics('per_channel');
+const scNv4 = ch3.scalingMetrics('nvfp4');
+const scDs = ch3.scalingMetrics('ds_block');
+assert.equal(scNv4.effBits, 4.5);
+assert.equal(scDs.effBits, 8.25);
+assert.ok(scTensor.sqnrDb < scChan.sqnrDb && scChan.sqnrDb < scNv4.sqnrDb && scNv4.sqnrDb < scDs.sqnrDb);
+assert.ok(scTensor.zeroed > scChan.zeroed && scChan.zeroed > scNv4.zeroed && scDs.zeroed === 0);
+
+// Step 4 math assertions: W4A16 wins Decode, loses Prefill; H100 has no native FP4; Rubin BF16 undisclosed
+const regH100Dec = ch3.regimeMetrics('h100', 'decode');
+assert.equal(regH100Dec.winner.id, 'w4a16');
+const regH100Pre = ch3.regimeMetrics('h100', 'prefill');
+assert.equal(regH100Pre.winner.id, 'w8a8');
+const regH100W4 = regH100Pre.rows.find((r) => r.id === 'w4a16');
+const regH100Bf = regH100Pre.rows.find((r) => r.id === 'bf16');
+assert.ok(regH100W4.totalUs > regH100Bf.totalUs, 'W4A16 slower than BF16 in Prefill due to unpack tax');
+assert.equal(regH100Pre.rows.find((r) => r.id === 'w4a4').native, false);
+const regB200Pre = ch3.regimeMetrics('b200', 'prefill');
+assert.equal(regB200Pre.winner.id, 'w4a4');
+const regRubinPre = ch3.regimeMetrics('rubin', 'prefill');
+assert.equal(regRubinPre.winner.id, 'w4a4');
+assert.equal(regRubinPre.rows.find((r) => r.id === 'bf16').computeUndisclosed, true);
+
+// Step 5 math assertions: Swamping & DeepSeek-V3 promotion
+const sw = ch3.swampingMetrics(1024, 0.0625);
+assert.equal(sw.trueSum, 1040);
+assert.equal(sw.fp16.sum, 1024);
+assert.equal(sw.hopper14.sum, 1024);
+assert.equal(sw.fp32.sum, 1040);
+const pr128 = ch3.promotionErrorFor(128);
+const pr4096 = ch3.promotionErrorFor(4096);
+assert.ok(pr128.relErr < 0.001 && pr4096.relErr > 0.01, 'DeepSeek-V3 N_c=128 collapses K=4096 error');
+
+// Step 6 math assertions: KV Cache VRAM ledger (decimal GB consistent with Ch1 data.js)
+const kvH100Fp16 = ch3.kvLedgerMetrics('h100', 'llama70b', 'w4', 'fp16', 32, 8);
+const kvH100Int4 = ch3.kvLedgerMetrics('h100', 'llama70b', 'w4', 'int4', 32, 8);
+assert.equal(kvH100Fp16.bytesPerToken, 327680);
+assert.equal(kvH100Fp16.hbmGB, 80);
+assert.equal(kvH100Fp16.oom, true);
+assert.equal(kvH100Int4.oom, false);
+assert.ok(kvH100Int4.maxBatch >= kvH100Fp16.maxBatch * 4);
+assert.equal(ch3.kvLedgerMetrics('b200', 'llama70b', 'w4', 'fp16', 32, 8).hbmGB, 180);
+assert.equal(ch3.kvLedgerMetrics('rubin', 'llama70b', 'w4', 'fp16', 32, 8).hbmGB, 288);
+
+// Ch3 UI bilingual parity
+for (const [key, pair] of Object.entries(ch3.CH3_UI)) {
+  assert.ok(pair.zh && pair.en, `CH3_UI.${key} needs both languages`);
+}
+
+// Ch3 code tab step coverage, line length <= 52, and ISA accuracy
+const ch3StepIds = ch3.CH3_STEPS.map((s) => s.id);
+assert.equal(ch3StepIds.length, 6);
+for (const chip of Object.values(ch3.CHIPS)) {
+  for (const [tab, { lines }] of Object.entries(ch3.CH3_CODE_TABS)) {
+    const list = lines(chip);
+    const covered = new Set(list.flatMap(([, owners]) => owners));
+    assert.deepEqual([...covered].sort(), [...ch3StepIds].sort(), `ch3 ${tab} on ${chip.name} covers 6 steps`);
+    for (const [text] of list) {
+      assert.ok(text.length <= 52, `ch3 ${tab} line too long (${text.length} > 52): ${text}`);
+    }
+    if (tab === 'cuda' && chip.accumulator === 'rf') {
+      assert.ok(
+        !list.some(([text]) => text.includes('tcgen05')),
+        `ch3 cuda on H100 must not emit Blackwell tcgen05 instructions`,
+      );
+    }
+    if (tab === 'cuda' && chip.accumulator === 'tmem') {
+      assert.ok(
+        list.some(([text]) => text.includes('tcgen05.mma') && text.includes('mxf4nvf4')),
+        `ch3 cuda on ${chip.name} must show tcgen05.mma mxf4nvf4`,
+      );
+    }
+  }
+}
+
+// Render every Ch3 step x chip x language x interactive variants
+const CH3_STRAY_EN_IN_ZH = /\b(Click any bit|Max Finite|Min Subnormal|No native HW|Outlier slot|True FP32|Part A|Part B|Blast radius|Best for regime|Fits in HBM|Out of Memory|up to \d+ concurrent)\b/;
+const ch3Variants = [
+  {
+    bitFmt: 'fp8_e4m3',
+    bits: ch3.bitsFromString(ch3.FLOAT_FORMATS.fp8_e4m3.defaultBits),
+    outFmt: 'int4',
+    outlierVal: 8.0,
+    scaleScheme: 'per_tensor',
+    regime: 'decode',
+    bigSum: 1024,
+    smallDelta: 0.0625,
+    promoNc: 4096,
+    kvModel: 'llama70b',
+    kvWPrec: 'w4',
+    kvPrec: 'fp16',
+    seqK: 32,
+    batch: 8,
+  },
+  {
+    bitFmt: 'nvfp4',
+    bits: ch3.makePresetBits('nvfp4', 'special'),
+    outFmt: 'nvfp4',
+    outlierVal: 12.0,
+    scaleScheme: 'nvfp4',
+    regime: 'prefill',
+    bigSum: 4096,
+    smallDelta: 0.05,
+    promoNc: 128,
+    kvModel: 'llama8b',
+    kvWPrec: 'fp8',
+    kvPrec: 'int4',
+    seqK: 128,
+    batch: 32,
+  },
+];
+for (const language of ['zh', 'en']) {
+  ch3.setLangForTest(language);
+  for (const step of ch3.CH3_STEPS)
+    for (const chipId of ch3.CHIP_IDS)
+      for (const variant of ch3Variants) {
+        const v = { ...variant, step, chipId, chip: ch3.CHIPS[chipId] };
+        const parts = ['ask', 'gist', 'look', 'think', 'answer'].map((p) => step[p][language](v));
+        const html = [...parts, ch3.stageHtml(v), ch3.inspectorHtml(v), ch3.anchorHtml(v)].join('\n');
+        const where = `ch3/${language}/${step.id}/${chipId}`;
+        assert.ok(parts.every(Boolean), `${where}: missing lesson part`);
+        assert.doesNotMatch(html, /undefined|\[object|\bnull\b/, where);
+        // Step 1 intentionally displays NaN when inspecting NaN bits, so only forbid accidental NaN outside Step 1.
+        if (step.id !== 'bits') assert.doesNotMatch(html, /\bNaN\b/, where);
+        if (language === 'en') assert.doesNotMatch(html, HAN, where);
+        if (language === 'zh') assert.doesNotMatch(html, CH3_STRAY_EN_IN_ZH, `${where}: stray English in zh`);
+        if (chipId === 'rubin' && (step.id === 'regime' || step.id === 'accum')) {
+          assert.match(html, language === 'zh' ? /未公开/ : /Undisclosed/i, `${where}: Rubin must mark undisclosed details`);
+        }
+        if (step.id === 'accum' && variant.promoNc === 4096) {
+          const gist = step.gist[language](v);
+          assert.doesNotMatch(gist, /1\.05%.*1\.054%|从 1\.05% 压到 1\.054%/, `${where}: N_c=4096 baseline must not claim error reduction`);
+          assert.match(gist, language === 'zh' ? /未启用周期提升/ : /without periodic promotion/, `${where}: N_c=4096 must state no-promotion baseline`);
+        }
+      }
+  for (const name of Object.keys(ch3.CH3_DRAWERS)) {
+    const html = ch3.drawerHtml(name, 'h100');
+    assert.doesNotMatch(html, /undefined|\[object|\bnull\b/, `ch3/${language}/${name}`);
+    if (language === 'en') assert.doesNotMatch(html, HAN, `ch3/${language}/${name}`);
   }
 }
 
