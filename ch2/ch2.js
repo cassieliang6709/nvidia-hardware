@@ -248,6 +248,11 @@ function patchSliderOnly(sliderId) {
   const oldWarn = $('#inspector .warn-txt');
   if (warn && !oldWarn) $('#inspector .calc').appendChild(warn);
   if (!warn && oldWarn) oldWarn.remove();
+  if (sliderId === 'regs-slider') {
+    document.querySelectorAll('#inspector [data-reg]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.reg) === state.regs));
+    });
+  }
   const slider = document.getElementById(sliderId);
   if (slider) slider.setAttribute('aria-valuetext', slider.value);
 }
