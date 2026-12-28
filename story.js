@@ -12,6 +12,30 @@ function toySum(v) {
   return kept.map((t) => t.w + '×' + t.x).join(' + ') + ' = ' + outputValue(v.row, v.token, v.sparse);
 }
 
+// What 2:4 pruning does to the selected output, always ending on a row that loses something.
+function sparseCost(v) {
+  const before = outputValue(v.row, v.token, false);
+  const after = outputValue(v.row, v.token, true);
+  const name = outputName(v);
+  if (before !== after) {
+    return pick({ zh: `${name} 从 ${before} 变成 ${after}`, en: `${name} goes from ${before} to ${after}` });
+  }
+  const example = outputName({ ...v, row: 0, token: 0 });
+  return pick({
+    zh: `${name} 恰好还是 ${after}，因为剪掉的几项乘出来都是 0；换成 ${example}，就从 7 变成 5`,
+    en: `${name} happens to stay at ${after}, because the dropped products were all 0. ${example} goes from 7 to 5`,
+  });
+}
+
+function sparseLook(v) {
+  const before = outputValue(v.row, v.token, false);
+  const same = before === outputValue(v.row, v.token, true);
+  return pick({
+    zh: `2:4 稀疏后，这一行只算 ${toySum(v)}，${same ? '和稠密时一样' : `稠密时是 ${before}`}。`,
+    en: `With 2:4 sparsity this row is only ${toySum(v)}. Dense gave ${same ? 'the same' : before}.`,
+  });
+}
+
 const STEPS = [
   {
     id: 'hbm',
@@ -154,18 +178,24 @@ const STEPS = [
         (v.scene === 'prefill' ? ' All four tokens need only 16.' : ''),
     },
     look: {
-      zh: (v) => `Tensor Core 里的这一行：${toySum(v)}。切到「2:4 稀疏」，看结果怎么变。`,
-      en: (v) => `The row inside the Tensor Core: ${toySum(v)}. Switch to 2:4 sparse and watch it change.`,
+      zh: (v) =>
+        v.sparse
+          ? sparseLook(v)
+          : `Tensor Core 里的这一行：${toySum(v)}。切到「2:4 稀疏」，看结果怎么变。`,
+      en: (v) =>
+        v.sparse
+          ? sparseLook(v)
+          : `The row inside the Tensor Core: ${toySum(v)}. Switch to 2:4 sparse and watch it change.`,
     },
     think: {
       zh: () => '2:4 稀疏宣传算力翻倍，可乘法器一个都没多，这个 2 倍是怎么来的？',
       en: () => '2:4 sparsity advertises 2× TFLOPS with no extra multipliers. Where does the 2× come from?',
     },
     answer: {
-      zh: () =>
-        '每 4 个权重只留最大的 2 个，硬件跳过另外 2 个，空出来的乘法器去算下一组。宣传数字把跳过的也算作完成了。代价就在画面上：第一行的结果从 7 变成 5。模型得先按 2:4 剪好，精度还过得去，这 2 倍才拿得到。',
-      en: () =>
-        'Of every 4 weights only the 2 largest stay. The hardware skips the others and uses the freed multipliers on the next group. The advertised number counts skipped work as done. The cost is on screen: row one drops from 7 to 5. You only get the 2× if the model was pruned to 2:4 and is still accurate enough.',
+      zh: (v) =>
+        `每 4 个权重只留最大的 2 个，硬件跳过另外 2 个，空出来的乘法器去算下一组。宣传数字把跳过的也算作完成了。代价就在画面上：${sparseCost(v)}。模型得先按 2:4 剪好，精度还过得去，这 2 倍才拿得到。`,
+      en: (v) =>
+        `Of every 4 weights only the 2 largest stay. The hardware skips the others and uses the freed multipliers on the next group. The advertised number counts skipped work as done. The cost is on screen: ${sparseCost(v)}. You only get the 2× if the model was pruned to 2:4 and is still accurate enough.`,
     },
   },
   {
@@ -267,6 +297,7 @@ const STEPS = [
 
 // Real-scale anchor under each step: up to two metrics, one value per chip.
 // `value` returns a number for the bar, or null when unpublished; `text` formats it.
+// Metrics with `sharedScale` are drawn against one maximum, so their bars compare across columns.
 const ANCHORS = {
   hbm: [
     { label: { zh: '带宽', en: 'Bandwidth' }, value: (c) => c.bwTBs, text: (n) => n + ' TB/s' },
@@ -289,7 +320,7 @@ const ANCHORS = {
     {
       label: { zh: '累加值放在', en: 'Running sum in' },
       value: () => 0,
-      text: (_, c) => ui(c.accumulator),
+      text: (_, c) => ui(c.accumulator) + (c.tmemKB === null ? '' : ` · ${c.tmemKB} KB`),
     },
   ],
   tc: [
@@ -303,11 +334,13 @@ const ANCHORS = {
   wb: [
     {
       label: { zh: '读 16 MB 权重', en: 'Read 16 MB of W' },
+      sharedScale: true,
       value: (c) => 16.78 / c.bwTBs,
       text: (n) => num(n, 2) + ' µs',
     },
     {
       label: { zh: '写 16 KB 结果', en: 'Write 16 KB of y' },
+      sharedScale: true,
       value: (c) => 16.38 / c.bwTBs / 1000,
       text: (n) => num(n, 4) + ' µs',
     },

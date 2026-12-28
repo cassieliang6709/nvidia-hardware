@@ -11,6 +11,8 @@ const BLOCKS = [
   { id: 'tc', x: 768, w: 174, h: 322 },
 ];
 const BLOCK_TOP = 34;
+// From Blackwell on, the register block gains a TMEM compartment below it, which holds y.
+const TMEM = { split: 76, gridTop: 132, blockHeight: 220 };
 const STEP_INDEX = { hbm: 0, l2: 1, smem: 2, rf: 3, tc: 4, wb: 5 };
 
 // Block that lights up for each step; write-back ends where the story began.
@@ -88,7 +90,8 @@ function capacityText(v, id) {
     hbm: () => chip.hbmGB + ' GB ' + chip.hbmType,
     l2: () => (chip.l2MB === null ? ui('unknown') : chip.l2MB + ' MB'),
     smem: () => kb(chip.smemKB),
-    rf: () => kb(chip.accumulator === 'rf' ? chip.rfKB : chip.tmemKB),
+    rf: () => kb(chip.rfKB),
+    tmem: () => kb(chip.tmemKB),
     tc: () => '4 / SM',
   };
   return table[id]();
@@ -157,25 +160,38 @@ function blockData(v, block, at) {
   if (!reached) return '';
   if (block.id === 'rf') {
     const x = block.x + (block.w - CELL * 4) / 2;
+    const top = v.chip.accumulator === 'tmem' ? TMEM.gridTop : W_TOP;
     return (
-      svgText(x, W_TOP - 8, 'label y', ui('accumulating')) +
-      gridY(v, x, W_TOP, block.id, at >= STEP_INDEX.tc)
+      svgText(x, top - 8, 'label y', ui('accumulating')) +
+      gridY(v, x, top, block.id, at >= STEP_INDEX.tc)
     );
   }
   if (block.id === 'hbm' && at === STEP_INDEX.wb) return hbmAfterWriteBack(v, block);
   return operandData(v, block);
 }
 
-function drawBlock(v, block, at) {
+function tmemCompartment(v, block) {
+  const { split } = TMEM;
+  return (
+    `<path class="split" d="M${block.x} ${split}h${block.w}"/>` +
+    svgText(block.x + 12, split + 18, 'name', ui('tmem')) +
+    svgText(block.x + 12, split + 32, 'cap', capacityText(v, 'tmem'))
+  );
+}
+
+function drawBlock(v, place, at) {
+  const withTmem = place.id === 'rf' && v.chip.accumulator === 'tmem';
+  const block = withTmem ? { ...place, h: TMEM.blockHeight } : place;
   const active = blockOfStep(v.step.id) === block.id;
-  const nameKey = block.id === 'rf' ? v.chip.accumulator : block.id;
+  const label = withTmem ? `${ui('rf')} + ${ui('tmem')}` : ui(block.id);
   const state = [active ? 'active' : '', STEP_INDEX[block.id] <= at ? 'reached' : ''].join(' ');
   return (
     `<g class="block ${state}" data-block="${block.id}">` +
-    `<g class="block-hit" role="button" tabindex="0" data-key="block-${block.id}" aria-label="${ui(nameKey)}">` +
+    `<g class="block-hit" role="button" tabindex="0" data-key="block-${block.id}" aria-label="${label}">` +
     `<rect class="body" x="${block.x + 0.5}" y="${BLOCK_TOP + 0.5}" width="${block.w - 1}" height="${block.h}"/>` +
-    svgText(block.x + 12, BLOCK_TOP + 20, 'name', ui(nameKey)) +
+    svgText(block.x + 12, BLOCK_TOP + 20, 'name', ui(block.id)) +
     svgText(block.x + 12, BLOCK_TOP + 35, 'cap', capacityText(v, block.id)) +
+    (withTmem ? tmemCompartment(v, block) : '') +
     svgText(block.x + block.w / 2, BLOCK_TOP + block.h - 8, 'foot', blockFoot(block.id), 'middle') +
     '</g>' +
     blockData(v, block, at) +
@@ -188,7 +204,7 @@ const WIRES = [
   { step: 'smem', d: 'M336 180H390' },
   { step: 'tc', d: 'M542 276H762' },
   { step: 'tc', d: 'M768 130H734', back: true },
-  { step: 'wb', d: 'M714 225V374H263V362', back: true },
+  { step: 'wb', d: 'M714 224V374H263V362', back: true },
   { step: 'wb', d: 'M190 300H152', back: true },
 ];
 

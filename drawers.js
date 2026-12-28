@@ -98,8 +98,8 @@ function specsHtml(chipId) {
     return `<tr><th scope="row">${pick(label)}</th>${cells}</tr>`;
   }).join('');
   const note = pick({
-    zh: 'Rubin 的数字来自 NVIDIA 官方架构披露，带宽和算力是“最高可达”。FP8 是 NVIDIA 标注的稠密规格，稀疏峰值 50 PFLOPS 是推理规格。B200 稠密值按稀疏规格折半，单卡数由 DGX B200 除以 8。',
-    en: 'Rubin figures are NVIDIA’s official architecture disclosures, with bandwidth and compute stated as “up to”. Its FP8 is NVIDIA’s dense spec and 50 PFLOPS is the sparse inference spec. B200 dense values are half the sparse spec; per-GPU numbers are DGX B200 divided by 8.',
+    zh: 'Rubin 的数字来自 NVIDIA 官方架构披露，带宽和算力是“最高可达”。FP8 是 NVIDIA 标注的稠密规格，稀疏峰值 50 PFLOPS 是推理规格。B200 稠密值按稀疏规格折半，单卡数由 DGX B200 除以 8。B200 的 180 GB 是软件可用容量，物理上装了 192 GB HBM3e。',
+    en: 'Rubin figures are NVIDIA’s official architecture disclosures, with bandwidth and compute stated as “up to”. Its FP8 is NVIDIA’s dense spec and 50 PFLOPS is the sparse inference spec. B200 dense values are half the sparse spec; per-GPU numbers are DGX B200 divided by 8. B200’s 180 GB is what software can use; 192 GB of HBM3e is physically installed.',
   });
   return (
     `<div class="scroll"><table><thead><tr><td></td>${head}</tr></thead><tbody>${rows}</tbody></table></div>` +

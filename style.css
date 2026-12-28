@@ -202,8 +202,8 @@ h1 {
 /* page grid */
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  gap: 36px;
   padding: 16px var(--gutter) 28px;
 }
 #intro h2 {
@@ -380,6 +380,7 @@ main {
 #anchor td i {
   display: block;
   height: 100%;
+  box-shadow: 0 0 0 0.5px #c9ced3; /* keeps a true-scale sliver visible */
   background: #c9ced3;
 }
 #anchor .mine th,
@@ -389,6 +390,17 @@ main {
 }
 #anchor .mine td i {
   background: var(--y);
+  box-shadow: 0 0 0 0.5px var(--y);
+}
+#anchor tbody tr {
+  cursor: pointer;
+}
+#anchor tbody tr:hover {
+  background: var(--wash);
+}
+#anchor th button {
+  width: 100%;
+  text-align: left;
 }
 #anchor .missing {
   color: var(--faint);

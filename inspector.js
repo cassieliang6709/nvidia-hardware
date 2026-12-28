@@ -61,10 +61,19 @@ function budgetText(v) {
 
 function sparseText(v) {
   const { fmt, dense, sparse } = v.chip.sparse;
-  return pick({
-    zh: `4 个权重只留 2 个，真正做的乘加从 4 次变成 <b>2</b> 次。${v.chip.name} 标称峰值随之从 ${num(dense, 2)} 变成 <b>${num(sparse, 2)}</b> PFLOPS（${fmt}）。`,
-    en: `Only 2 of 4 weights stay, so 4 multiply-adds become <b>2</b>. The rated peak of ${v.chip.name} goes from ${num(dense, 2)} to <b>${num(sparse, 2)}</b> PFLOPS (${fmt}).`,
+  const gain = sparse / dense;
+  const text = pick({
+    zh: `4 个权重只留 2 个，真正做的乘加从 4 次变成 <b>2</b> 次。${v.chip.name} 标称峰值：稠密 ${num(dense, 2)}，稀疏 <b>${num(sparse, 2)}</b> PFLOPS（${fmt}）。`,
+    en: `Only 2 of 4 weights stay, so 4 multiply-adds become <b>2</b>. Rated peak of ${v.chip.name}: ${num(dense, 2)} dense, <b>${num(sparse, 2)}</b> PFLOPS sparse (${fmt}).`,
   });
+  if (gain >= 1.9) return text;
+  return (
+    text +
+    pick({
+      zh: `约 ${num(gain, 2)} 倍，不是 2 倍：NVIDIA 给的 ${dense} 是稠密训练规格，${sparse} 是 Transformer Engine 推理规格，口径不同。`,
+      en: ` That is ~${num(gain, 2)}×, not 2×: NVIDIA quotes ${dense} as dense training and ${sparse} as Transformer Engine inference, two different measures.`,
+    })
+  );
 }
 
 function usedBar(v) {
@@ -78,6 +87,7 @@ function cellInspector(v) {
     `<div class="calc"><div class="formula-row">${formulaHtml(v)}${v.step.id === 'tc' ? sparseToggle(v) : ''}</div>` +
     `<p class="budget">${v.sparse ? sparseText(v) : budgetText(v)}</p>${v.sparse ? '' : usedBar(v)}</div>` +
     `<div class="bars"><h3>${ui(v.scene === 'decode' ? 'fetchTitle' : 'fetchShared')}</h3>${latencyBars(v)}` +
+    (v.scene === 'prefill' ? `<p class="note">${ui('sharedLegend')}</p>` : '') +
     `<p class="note">${pick({
       zh: '延迟为 H100 实测（1.83 GHz）' + (v.chipId === 'h100' ? '' : `，没查到 ${v.chip.name} 的公开实测`),
       en: 'Measured on H100 at 1.83 GHz' + (v.chipId === 'h100' ? '' : `; no public ${v.chip.name} figure found`),
@@ -150,10 +160,14 @@ function anchorCell(metric, chip, max) {
 function anchorHtml(v) {
   const metrics = ANCHORS[v.step.id];
   const head = metrics.map((m) => `<th scope="col">${pick(m.label)}</th>`).join('');
-  const maxima = metrics.map((m) => Math.max(...CHIP_IDS.map((id) => m.value(CHIPS[id]) ?? 0)));
+  const columnMax = (m) => Math.max(...CHIP_IDS.map((id) => m.value(CHIPS[id]) ?? 0));
+  const sharedMax = Math.max(0, ...metrics.filter((m) => m.sharedScale).map(columnMax));
+  const maxima = metrics.map((m) => (m.sharedScale ? sharedMax : columnMax(m)));
   const rows = CHIP_IDS.map((id) => {
     const cells = metrics.map((m, i) => anchorCell(m, CHIPS[id], maxima[i])).join('');
-    return `<tr class="${id === v.chipId ? 'mine' : ''}"><th scope="row">${CHIPS[id].name}</th>${cells}</tr>`;
+    const mine = id === v.chipId;
+    const button = `<button type="button" data-key="anchor-${id}" aria-pressed="${mine}">${CHIPS[id].name}</button>`;
+    return `<tr class="${mine ? 'mine' : ''}" data-chip="${id}"><th scope="row">${button}</th>${cells}</tr>`;
   }).join('');
   const note = ANCHOR_NOTES[v.step.id];
   return (

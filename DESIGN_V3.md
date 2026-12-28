@@ -20,7 +20,7 @@ The palette does one job: blue is weights, orange is input, green is output. Eve
 1. HBM: weights and input start here.
 2. L2: a shared copy, closer.
 3. Shared memory: TMA moves the block into one SM.
-4. Registers: where the running sum lives. On Blackwell and Rubin the block becomes TMEM.
+4. Registers: where the running sum lives. On Blackwell and Rubin the block shows registers and TMEM together, with `y` in TMEM.
 5. Tensor Core: the dot product, with a dense / 2:4 switch.
 6. Write back: y returns to HBM.
 7. Bottleneck: roofline with a slider for how many tokens share one read of the weights.
@@ -32,6 +32,7 @@ Decode draws the three missing tokens as empty dashed columns. Prefill fills the
 
 All of it is in `data.js`.
 
+- Shapes: W is M×N, x is N×P with one column per token, y is M×P. The diagram and all three code tabs use this, so PyTorch reads `y = W @ x`.
 - Toy: `y = W·x`. The four outputs are 7, 11, 12, 9. With 2:4 pruning they become 5, 11, 11, 8.
 - Every toy value is exactly representable in FP8 and FP4.
 - Arithmetic intensity: `2 × tokens` FLOP/Byte, since each 1-byte FP8 weight gets one multiply and one add per token.
@@ -48,7 +49,9 @@ HBM 646, L2 265, shared memory 31. These convert the 353, 145 and 17 ns measured
 
 No comparable B200 or Rubin latency was found, so the bars keep the H100 values and say so. What changes with the chip is the multiply-add budget, which needs only bandwidth and FLOPS.
 
-In Prefill the bars divide each fetch by the 4 tokens that share it.
+In Prefill the bars divide each fetch by the 4 tokens that share it. The pale track is the full wait.
+
+Step 6 draws read and write time on one shared scale, so the write bar is a sliver at its true length with a hairline outline to keep it visible.
 
 ## Specs and sources
 
@@ -61,7 +64,8 @@ In Prefill the bars divide each fetch by the 4 tokens that share it.
 | NVLink | 0.9 TB/s | 1.8 TB/s | 3.6 TB/s |
 
 - Rubin values are NVIDIA's own disclosures. The [HGX page](https://www.nvidia.com/en-us/data-center/hgx/) and the [platform post](https://developer.nvidia.com/blog/inside-the-nvidia-rubin-platform-six-new-chips-one-ai-supercomputer/) give 22 TB/s and 3.6 TB/s. The [NVL72 page](https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/) gives 19.2 TB/s and 3 TB/s. The page uses the first pair and notes the memory difference in step 1.
-- NVIDIA marks Rubin's 50 PFLOPS as sparse and 35 PFLOPS as dense, so sparsity is not 2× there.
+- NVIDIA marks Rubin's 35 PFLOPS as dense training and 50 PFLOPS as sparse, Transformer Engine inference. The ratio is about 1.43×, and step 5 says so.
+- B200's 180 GB is what software can use. 192 GB of HBM3e is physically installed.
 - B200 is [DGX B200](https://www.nvidia.com/en-us/data-center/dgx-b200/) divided by 8. Dense FP8 is half of the 9 PFLOPS per GPU, read as a sparse figure. NVIDIA's HGX table footnote is ambiguous on this point.
 - Shared memory and register sizes come from the [CUDA compute capability table](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html).
 - No official figure was found for L2 on B200 and Rubin, or for per-SM memory and TDP on Rubin. The page says so.
@@ -85,4 +89,4 @@ In Prefill the bars divide each fetch by the 4 tokens that share it.
 
 ## Layout
 
-Two columns above 1240px, one below. Under 760px the step rail sticks to the top, the chip diagram scrolls sideways to the active block, and the roofline switches to a narrower plot so the knee stays visible.
+Two columns above 1240px, one below. The code column is 430px and listings stay under about 52 characters, so no line runs behind its step badge. Rows in the real-scale table switch the chip, by click or keyboard. Under 760px the step rail sticks to the top, the chip diagram scrolls sideways to the active block, and the roofline switches to a narrower plot so the knee stays visible.

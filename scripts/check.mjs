@@ -59,4 +59,20 @@ for (const language of ['zh', 'en']) {
     if (language === 'en') assert.doesNotMatch(html, HAN, name);
   }
 }
+
+// Step 5 copy must follow the 2:4 switch, the selected row and the chip.
+const tensorStep = app.STEPS.find((step) => step.id === 'tc');
+for (const language of ['zh', 'en']) {
+  app.setLangForTest(language);
+  const base = { step: tensorStep, scene: 'decode', chipId: 'h100', chip: app.CHIPS.h100, toyTokens: 1, token: 0 };
+  for (const row of [0, 1, 2, 3]) {
+    const v = { ...base, row, sparse: true };
+    assert.doesNotMatch(tensorStep.look[language](v), /切到|Switch/);
+    assert.ok(tensorStep.look[language](v).includes(`= ${app.outputValue(row, 0, true)}`));
+    assert.ok(tensorStep.answer[language](v).includes(`y[${row}]`), `answer names y[${row}]`);
+  }
+  const sparseOn = (chipId) => app.inspectorHtml({ ...base, chipId, chip: app.CHIPS[chipId], row: 0, sparse: true });
+  assert.match(sparseOn('rubin'), /1\.43/);
+  assert.doesNotMatch(sparseOn('b200'), /not 2×|不是 2 倍/);
+}
 console.log('ok');

@@ -255,12 +255,12 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if ($('#drawer').open || event.metaKey || event.ctrlKey || event.altKey) return;
   const el = event.target;
-  if ((event.key === 'Enter' || event.key === ' ') && el.closest('svg [role="button"]')) {
+  if ((event.key === 'Enter' || event.key === ' ') && el.closest?.('svg [role="button"]')) {
     event.preventDefault();
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     return;
   }
-  if (el.matches('input')) return;
+  if (el.matches?.('input')) return;
   if (event.key === 'ArrowRight') goTo(state.step + 1);
   if (event.key === 'ArrowLeft') goTo(state.step - 1);
 });

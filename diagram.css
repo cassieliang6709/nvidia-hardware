@@ -31,6 +31,12 @@ svg.chip {
   stroke: var(--ink);
   stroke-width: 1.5;
 }
+.split {
+  stroke: var(--line);
+}
+.block.active .split {
+  stroke: var(--ink);
+}
 .block-hit:hover .body {
   stroke: var(--muted);
 }

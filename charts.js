@@ -1,10 +1,11 @@
 // Pictures for the last two steps: the roofline, and the three chips at relative scale.
 
-const ROOF = { left: 58, right: 930, top: 20, bottom: 322, minX: 1, maxX: 16384, minY: 1, maxY: 40000 };
+const ROOF = { left: 58, right: 930, top: 20, bottom: 322, minX: 1, maxX: 16384, minY: 1, maxY: 40000, titleGap: 34 };
 
 // Phones get a narrower plot so the knee stays on screen without scrolling.
 function sizeRoof(compact) {
   ROOF.right = compact ? 500 : 930;
+  ROOF.titleGap = compact ? 52 : 34; // phone text is larger, so the title sits lower
 }
 function roofX(intensity) {
   const t = Math.log(intensity / ROOF.minX) / Math.log(ROOF.maxX / ROOF.minX);
@@ -42,7 +43,7 @@ function roofAxes() {
           svgText(ROOF.left - 8, roofY(y) + 4, 'axis', num(y), 'end'),
       )
       .join('') +
-    svgText(ROOF.right, ROOF.bottom + 34, 'axis', ui('axisX'), 'end') +
+    svgText(ROOF.right, ROOF.bottom + ROOF.titleGap, 'axis', ui('axisX'), 'end') +
     svgText(ROOF.left, 10, 'axis', ui('axisY'))
   );
 }
@@ -66,7 +67,7 @@ function rooflineSvg(v) {
   const bound = intensity < knee ? 'memoryBound' : 'computeBound';
   const flip = x > (ROOF.left + ROOF.right) / 2; // keep the label inside the plot
   return (
-    `<svg class="chip roofline" viewBox="0 -6 ${ROOF.right + 32} 372" role="img" aria-label="Roofline">` +
+    `<svg class="chip roofline" viewBox="0 -6 ${ROOF.right + 32} ${ROOF.bottom + ROOF.titleGap + 16}" role="img" aria-label="Roofline">` +
     `<rect class="zone-mem" x="${ROOF.left}" y="${ROOF.top}" width="${roofX(knee) - ROOF.left}" height="${ROOF.bottom - ROOF.top}"/>` +
     roofAxes() +
     others.map((id) => roofLine(v, id)).join('') +
