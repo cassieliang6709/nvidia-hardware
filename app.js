@@ -146,6 +146,9 @@ function render() {
   $('#inspector').innerHTML = inspectorHtml(v);
   $('#anchor').innerHTML = anchorHtml(v);
   renderCode(v);
+  if (typeof renderChapters === 'function') {
+    renderChapters('ch1', lang, state.chipId, state.step === STEPS.length - 1);
+  }
   writeUrl();
   restoreFocus(key);
 }
