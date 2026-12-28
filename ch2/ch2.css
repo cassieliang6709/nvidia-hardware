@@ -1,0 +1,499 @@
+/* Chapter 2: SM Microscope diagram and toy styles, inheriting TensorScope tokens from style.css. */
+
+svg.ch2-svg {
+  min-width: 700px;
+}
+.ch2-svg .zone-bold {
+  fill: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ch2-svg .sm-outer {
+  fill: var(--wash);
+  stroke: #aab1b7;
+  stroke-dasharray: 4 4;
+}
+.ch2-svg .subcore-box rect {
+  fill: #fff;
+  stroke: var(--line);
+}
+.ch2-svg .subcore-box.dashed rect,
+.ch2-svg .sm-unit.dashed rect {
+  fill: #fff;
+  stroke: #b5bcc2;
+  stroke-dasharray: 4 4;
+}
+.ch2-svg .sub-head {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--muted);
+}
+
+/* SM clickable units */
+.ch2-svg .sm-unit {
+  cursor: pointer;
+}
+.ch2-svg .sm-unit rect {
+  stroke: var(--line);
+  transition: stroke 0.12s ease;
+}
+.ch2-svg .sm-unit.tone-n rect {
+  fill: var(--wash);
+}
+.ch2-svg .sm-unit.tone-w rect {
+  fill: var(--w-soft);
+  stroke: #c4d5ee;
+}
+.ch2-svg .sm-unit.tone-x rect {
+  fill: var(--x-soft);
+  stroke: #ebd0b7;
+}
+.ch2-svg .sm-unit.tone-y rect {
+  fill: var(--y-soft);
+  stroke: #c7dea0;
+}
+.ch2-svg .sm-unit:hover rect {
+  stroke: var(--muted);
+}
+.ch2-svg .sm-unit.on rect {
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+.ch2-svg .u-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.ch2-svg .u-title.muted {
+  fill: var(--muted);
+}
+.ch2-svg .u-title.y {
+  fill: var(--y);
+}
+.ch2-svg .u-title.x {
+  fill: var(--x);
+}
+.ch2-svg .u-sub {
+  font-size: 10.5px;
+  fill: var(--faint);
+}
+.ch2-svg .u-sub.y {
+  fill: var(--y);
+  font-weight: 600;
+}
+.ch2-svg .u-badge {
+  font: 600 12px var(--mono);
+  fill: var(--x);
+}
+
+/* Step 2: CUDA vs Tensor Core race */
+.ch2-svg .race-box > rect {
+  fill: #fff;
+  stroke: var(--line);
+}
+.ch2-svg .race-tc.done > rect {
+  stroke: var(--y);
+  stroke-width: 1.5;
+}
+.ch2-svg .r-title {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.ch2-svg .r-title.y {
+  fill: var(--y);
+}
+.ch2-svg .r-sub {
+  font: 11px var(--mono);
+  fill: var(--faint);
+}
+.ch2-svg .r-metric {
+  font: 600 18px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .r-metric.y {
+  fill: var(--y);
+}
+.ch2-svg .r-metric.w {
+  fill: var(--w);
+}
+.ch2-svg .r-note {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.ch2-svg .rc rect {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+.ch2-svg .rc-pending rect {
+  stroke-dasharray: 2 2;
+}
+.ch2-svg .rc-done-w rect {
+  fill: var(--w-soft);
+  stroke: #b9cde9;
+}
+.ch2-svg .rc-now-w rect {
+  fill: var(--w);
+  stroke: var(--w);
+}
+.ch2-svg .rc-done-y rect {
+  fill: var(--y-soft);
+  stroke: #b5d484;
+}
+.ch2-svg .rc-val {
+  font: 600 12px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .rc-now-w .rc-val {
+  fill: #fff;
+}
+.ch2-svg .rc-done-y .rc-val {
+  fill: var(--y);
+}
+.ch2-svg .g-label {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.ch2-svg .g-track {
+  fill: var(--hair);
+}
+.ch2-svg .g-fill-w {
+  fill: var(--w);
+}
+.ch2-svg .g-fill-x {
+  fill: var(--x);
+}
+.ch2-svg .g-fill-y {
+  fill: var(--y);
+}
+.ch2-svg .g-val {
+  font: 600 11.5px var(--mono);
+  fill: var(--ink);
+}
+
+/* Step 3: FlashAttention stacked bars & rate cards */
+.ch2-svg .sb-y {
+  fill: var(--y-soft);
+  stroke: #b9d58c;
+}
+.ch2-svg .sb-y2 {
+  fill: #dfecc9;
+  stroke: #b9d58c;
+}
+.ch2-svg .sb-x {
+  fill: var(--x);
+}
+.ch2-svg .sb-x2 {
+  fill: var(--x-soft);
+  stroke: #e4bfa0;
+}
+.ch2-svg .sb-txt {
+  font: 600 12px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .sb-txt-w {
+  font: 600 11.5px var(--mono);
+  fill: #fff;
+}
+.ch2-svg .callout-line {
+  stroke: var(--x);
+  stroke-width: 1.5;
+}
+.ch2-svg .callout-x {
+  font: 600 12px var(--mono);
+  fill: var(--x);
+}
+.ch2-svg .callout-y {
+  font: 600 12px var(--mono);
+  fill: var(--y);
+}
+.ch2-svg .rate-card rect {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+.ch2-svg .rate-card.warn rect {
+  fill: var(--x-soft);
+  stroke: #e6c09d;
+}
+.ch2-svg .rc-big {
+  font: 600 20px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .rc-big.y {
+  fill: var(--y);
+}
+.ch2-svg .rc-big.x {
+  fill: var(--x);
+}
+
+/* Step 4: Warp timeline & 32 SIMT lanes */
+.ch2-svg .slot-w0 {
+  fill: var(--y);
+}
+.ch2-svg .slot-wi {
+  fill: var(--y-soft);
+  stroke: #9fc066;
+}
+.ch2-svg .slot-txt {
+  font: 600 11px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .slot-w0 + .slot-txt {
+  fill: #fff;
+}
+.ch2-svg .stall-box {
+  fill: var(--wash);
+  stroke: var(--line);
+  stroke-dasharray: 4 3;
+}
+.ch2-svg .idle-box {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+.ch2-svg .stall-txt {
+  font-size: 11.5px;
+  fill: var(--faint);
+}
+.ch2-svg .lane.on-y {
+  fill: var(--y-soft);
+  stroke: #9ec066;
+}
+.ch2-svg .lane.on-x {
+  fill: var(--x-soft);
+  stroke: #e0b38a;
+}
+.ch2-svg .lane.off {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+.ch2-svg .lane-t {
+  font: 10.5px var(--mono);
+  fill: var(--faint);
+}
+.ch2-svg .lane-t.on {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+/* Step 5: Occupancy cliff & RF */
+.ch2-svg .spill-zone {
+  fill: var(--x-soft);
+  opacity: 0.7;
+}
+.ch2-svg .cliff-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.25;
+}
+.ch2-svg .cliff-dot {
+  fill: var(--y);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.ch2-svg .cliff-dot.warn {
+  fill: var(--x);
+}
+.ch2-svg .rf-waste {
+  fill: var(--hair);
+  stroke: var(--line);
+}
+.ch2-svg .rf-slot {
+  fill: var(--y);
+}
+.ch2-svg .spill-pipe rect {
+  fill: var(--x-soft);
+  stroke: var(--x);
+  stroke-width: 1.5;
+}
+.ch2-svg .rf-ok rect {
+  fill: var(--y-soft);
+  stroke: #b5d484;
+}
+
+/* Step 6: Coalescing & SMEM 32 banks */
+.ch2-svg .t-mini.y {
+  fill: var(--y-soft);
+  stroke: #a5c66c;
+}
+.ch2-svg .t-mini.x {
+  fill: var(--x-soft);
+  stroke: #dfae82;
+}
+.ch2-svg .t-mini-txt {
+  font: 9.5px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .coal-wire {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.ch2-svg .coal-wire.y {
+  stroke: var(--y);
+}
+.ch2-svg .coal-wire.x {
+  stroke: var(--x);
+}
+.ch2-svg .cl-box.y {
+  fill: var(--y-soft);
+  stroke: var(--y);
+}
+.ch2-svg .cl-box.x {
+  fill: var(--x-soft);
+  stroke: var(--x);
+}
+.ch2-svg .cl-txt {
+  font: 600 11px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .bk-cell.ok {
+  fill: var(--y);
+}
+.ch2-svg .bk-cell.jam {
+  fill: var(--x);
+}
+.ch2-svg .bk-empty {
+  fill: var(--wash);
+  stroke: var(--hair);
+}
+.ch2-svg .bk-id {
+  font: 9.5px var(--mono);
+  fill: var(--faint);
+}
+.ch2-svg .bk-cnt {
+  font: 600 10px var(--mono);
+}
+.ch2-svg .bk-cnt.ok {
+  fill: var(--y);
+}
+.ch2-svg .bk-cnt.jam {
+  fill: var(--x);
+}
+
+/* Step 7: Gantt pipeline */
+.ch2-svg .gn-track {
+  fill: var(--wash);
+  stroke: var(--hair);
+}
+.ch2-svg .gn-w {
+  fill: var(--w-soft);
+  stroke: var(--w);
+}
+.ch2-svg .gn-y {
+  fill: var(--y-soft);
+  stroke: var(--y);
+}
+.ch2-svg .gn-x {
+  fill: var(--x-soft);
+  stroke: var(--x);
+}
+.ch2-svg .gn-txt {
+  font: 600 10.5px var(--mono);
+  fill: var(--ink);
+}
+.ch2-svg .end-line {
+  stroke: var(--y);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+.ch2-svg .pipe-note rect {
+  fill: var(--wash);
+  stroke: var(--line);
+}
+.ch2-svg .pipe-note.tone-w rect {
+  fill: var(--w-soft);
+  stroke: #b9cde9;
+}
+.ch2-svg .pipe-note.tone-y rect {
+  fill: var(--y-soft);
+  stroke: #b5d484;
+}
+
+/* Step 8: Kernel Fusion */
+.ch2-svg .panel-bg {
+  fill: #fff;
+  stroke: var(--line);
+}
+.ch2-svg .panel-bg.fused-bg {
+  stroke: var(--y);
+  stroke-width: 1.5;
+}
+.ch2-svg .fuse-panel.dim {
+  opacity: 0.35;
+}
+.ch2-svg .fk-box.w {
+  fill: var(--w-soft);
+  stroke: #b4c9e7;
+}
+.ch2-svg .fk-box.y {
+  fill: var(--y-soft);
+  stroke: #a5c66c;
+}
+.ch2-svg .sm-chip-wrap {
+  fill: var(--wash);
+  stroke: #b5d484;
+  stroke-dasharray: 4 3;
+}
+.ch2-svg .hbm-strip.w {
+  fill: var(--w-soft);
+  stroke: #b4c9e7;
+}
+.ch2-svg .hbm-strip.y {
+  fill: var(--y-soft);
+  stroke: #b5d484;
+}
+.ch2-svg .fw-w {
+  fill: none;
+  stroke: var(--w);
+  stroke-width: 1.5;
+}
+.ch2-svg .fw-y {
+  fill: none;
+  stroke: var(--y);
+  stroke-width: 1.75;
+}
+.ch2-svg .zone-comp {
+  fill: var(--y-soft);
+  opacity: 0.5;
+}
+.ch2-svg .ai-dot.w {
+  fill: var(--w);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.ch2-svg .ai-dot.y {
+  fill: var(--y);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+/* Inspector tweaks */
+#inspector > div {
+  min-width: 0;
+}
+#inspector .bar-row {
+  grid-template-columns: minmax(90px, 112px) minmax(40px, 1fr) auto;
+}
+#inspector .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.u-pick-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bar-row.now.xbar .track i {
+  background: var(--x);
+}
+.verdict b.x {
+  color: var(--x);
+}
+.warn-txt {
+  color: var(--x) !important;
+}
+
+@media (max-width: 760px) {
+  svg.ch2-svg {
+    min-width: 680px;
+  }
+}
