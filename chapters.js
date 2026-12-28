@@ -13,9 +13,35 @@ const CHAPTERS = [
     short: { zh: 'Ch2 SM', en: 'Ch2 SM' },
     title: { zh: 'Ch2 · 拆开 1 个 SM', en: 'Ch2 · Inside 1 SM' },
   },
+  {
+    id: 'ch3',
+    href: './ch3.html',
+    short: { zh: 'Ch3 量化', en: 'Ch3 Quant' },
+    title: {
+      zh: 'Ch3 · 精度与量化：BF16 → FP8 → NVFP4',
+      en: 'Ch3 · Precision & Quantization: BF16 → FP8 → NVFP4',
+    },
+  },
 ];
 
 const CHAPTER_NAV_LABEL = { zh: '章节', en: 'Chapters' };
+
+const CHAPTER_CTA_COPY = {
+  ch2: {
+    desc: {
+      zh: '把刚刚那颗深绿色 SM 放到显微镜下：4 个 Sub-core、30× 算力鸿沟、Warp、寄存器悬崖与算子融合。',
+      en: 'Put that dark-green SM under the microscope: 4 sub-cores, the 30× compute gap, warps, occupancy cliffs, and kernel fusion.',
+    },
+    btn: { zh: '进入 Ch2 →', en: 'Open Ch2 →' },
+  },
+  ch3: {
+    desc: {
+      zh: '位宽从 BF16 砍到 FP8 再砍到 NVFP4：可点翻 Bit、Outlier 灾难、两级缩放、解包税、FP32 累加陷阱与 KV Cache 显存账本。',
+      en: 'Cut bit-width from BF16 to FP8 to NVFP4: bit flipping, outlier collapse, two-level scaling, unpack tax, FP32 accumulation traps, and the KV Cache ledger.',
+    },
+    btn: { zh: '进入 Ch3 →', en: 'Open Ch3 →' },
+  },
+};
 
 function chapterUrl(href, currentLang, chipId, extraQuery) {
   const params = new URLSearchParams({ lang: currentLang });
@@ -39,18 +65,14 @@ function chaptersHtml(currentId, currentLang, chipId) {
 function chapterCtaHtml(currentId, currentLang, chipId) {
   const idx = CHAPTERS.findIndex((c) => c.id === currentId);
   const next = CHAPTERS[idx + 1];
-  if (next) {
+  if (next && CHAPTER_CTA_COPY[next.id]) {
     const url = chapterUrl(next.href, currentLang, chipId);
     const heading =
       currentLang === 'zh'
         ? `下一章：${next.title.zh}`
         : `Next chapter: ${next.title.en}`;
-    const desc =
-      currentLang === 'zh'
-        ? '把刚刚那颗深绿色 SM 放到显微镜下：4 个 Sub-core、30× 算力鸿沟、Warp、寄存器悬崖与算子融合。'
-        : 'Put that dark-green SM under the microscope: 4 sub-cores, the 30× compute gap, warps, occupancy cliffs, and kernel fusion.';
-    const btn = currentLang === 'zh' ? '进入 Ch2 →' : 'Open Ch2 →';
-    return `<div><b>${heading}</b><p>${desc}</p></div><a href="${url}">${btn}</a>`;
+    const copy = CHAPTER_CTA_COPY[next.id];
+    return `<div><b>${heading}</b><p>${copy.desc[currentLang]}</p></div><a href="${url}">${copy.btn[currentLang]}</a>`;
   }
   const prev = CHAPTERS[0];
   const url = chapterUrl(prev.href, currentLang, chipId, { step: 7 });
@@ -60,8 +82,8 @@ function chapterCtaHtml(currentId, currentLang, chipId) {
       : 'Back to Chapter 1 · Global Roofline view';
   const desc =
     currentLang === 'zh'
-      ? '结合第一章第 7 步的 Roofline 图，看算子融合与 Batching 如何把算术强度推过拐点。'
-      : 'Revisit Chapter 1 Step 7 to see how kernel fusion and batching push arithmetic intensity past the ridge point.';
+      ? '结合第一章第 7 步的 Roofline 图，看低精度量化如何同时降低 HBM 流量并抬高 Tensor Core 算力平顶。'
+      : 'Revisit Chapter 1 Step 7 to see how lower precision simultaneously cuts HBM traffic and raises the Tensor Core compute ceiling.';
   const btn = currentLang === 'zh' ? '← 看 Ch1 Roofline' : '← Ch1 Roofline';
   return `<div><b>${heading}</b><p>${desc}</p></div><a href="${url}">${btn}</a>`;
 }
