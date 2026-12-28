@@ -88,7 +88,7 @@ const CH4_STEPS = [
           }
           if (v.collTopo === 'tree') {
             return (
-              `<b>All-Reduce（双二叉树 Tree）</b>只需 <b>2·log₂(N) = 4 拍</b>（64 卡也只需 12 拍，远少于 Ring 的 126 拍），` +
+              `<b>All-Reduce（二叉树 Tree）</b>只需 <b>2·log₂(N) = 4 拍</b>（64 卡也只需 12 拍，远少于 Ring 的 126 拍），` +
               `小消息低延迟场景完胜 Ring；` +
               (v.collTick === 0
                 ? '当前在第 0 拍初始状态，点“播放”看树状汇聚再广播。'
@@ -135,7 +135,7 @@ const CH4_STEPS = [
           }
           if (v.collTopo === 'tree') {
             return (
-              `<b>All-Reduce (Double Binary Tree)</b> completes in <b>2·log₂(N) = 4 ticks</b> (only 12 hops at N=64 vs Ring’s 126), winning on latency-bound small messages. ` +
+              `<b>All-Reduce (Binary Tree)</b> completes in <b>2·log₂(N) = 4 ticks</b> (only 12 hops at N=64 vs Ring’s 126), winning on latency-bound small messages. ` +
               (v.collTick === 0 ? 'At tick 0 (initial state)—press Play to trace reduce + broadcast.' : `Currently at tick ${s.tick}/${s.maxTick}.`)
             );
           }
@@ -295,13 +295,13 @@ const CH4_STEPS = [
         }
         if (v.smStrat === 'ce_sharp') {
           return (
-            `<b>Copy Engine (CE/TMA) + NVSwitch SHARP</b> 把点对点 DMA 交给专用搬运引擎、把加法交给交换机硅片：` +
-            `仅需 <b>0–2 个 SM</b>（按 ${m.commSMs} SM 计，占 ${percent(m.smLossShare, 1)}），比 16-SM NCCL 抢回 <b>${m.reclaimedSMs} 个 SM</b>，GEMM 保住 <b>${percent(m.gemmShare, 1)}</b> 峰值算力${rubinTag}！`
+            `<b>Copy Engine (CE) + NVSwitch SHARP</b> 把点对点 DMA 交给专用搬运引擎、把加法交给交换机硅片：` +
+            `仅需 <b>0–2 个 SM</b>（按 ${m.commSMs} SM 计，占 ${percent(m.smLossShare, 1)}），比 16-SM NCCL 抢回 <b>${m.reclaimedSMs} 个 SM</b>，GEMM 保住 <b>${percent(m.gemmShare, 1)}</b> 峰值算力${rubinTag}。`
           );
         }
         return (
           `<b>DeepEP / NVSHMEM IBGDA（GPU 直驱 RDMA）</b>让 GPU Warp 直接敲响网卡门铃，绕过 CPU 代理线程：` +
-          `仅用 <b>${m.commSMs} 个轻量 SM</b>（留出 <b>${percent(m.gemmShare, 1)}</b> 算力给 GEMM），同时把 MoE 低延迟 Decode 的启动抖动从 ~24 µs 压到 <b>~${m.launchJitterUs} µs</b>${rubinTag}。`
+          `仅用 <b>${m.commSMs} 个轻量 SM</b>（留出 <b>${percent(m.gemmShare, 1)}</b> 算力给 GEMM），示意模型下把 MoE 低延迟 Decode 启动抖动从 ~24 µs 压到 <b>~${m.launchJitterUs} µs</b>${rubinTag}。`
         );
       },
       en: (v) => {
@@ -315,13 +315,13 @@ const CH4_STEPS = [
         }
         if (v.smStrat === 'ce_sharp') {
           return (
-            `<b>Copy Engine (CE/TMA) + NVSwitch SHARP</b> offloads P2P DMA to hardware copy engines and sums inside switch silicon: ` +
+            `<b>Copy Engine (CE) + NVSwitch SHARP</b> offloads P2P DMA to hardware copy engines and sums inside switch silicon: ` +
             `only <b>0–2 SMs</b> needed (modeled at ${m.commSMs}, ${percent(m.smLossShare, 1)}), reclaiming <b>${m.reclaimedSMs} SMs</b> vs 16-SM NCCL and keeping <b>${percent(m.gemmShare, 1)}</b> of GEMM compute${rubinTag}!`
           );
         }
         return (
           `<b>DeepEP / NVSHMEM IBGDA</b> lets GPU warps ring InfiniBand NIC doorbells directly without a CPU proxy thread: ` +
-          `using just <b>${m.commSMs} lightweight SMs</b> (preserving <b>${percent(m.gemmShare, 1)}</b> GEMM capacity) while slashing MoE Decode launch jitter from ~24 µs down to <b>~${m.launchJitterUs} µs</b>${rubinTag}.`
+          `using just <b>${m.commSMs} lightweight SMs</b> (preserving <b>${percent(m.gemmShare, 1)}</b> GEMM capacity) while cutting illustrative MoE Decode launch jitter from ~24 µs down to <b>~${m.launchJitterUs} µs</b>${rubinTag}.`
         );
       },
     },
@@ -426,42 +426,62 @@ const CH4_STEPS = [
         const m = pdMetrics(v.chipId, v.pdMode, v.pdSeqK, v.pdKvPrec, v.pdFabric);
         const precLbl = v.pdKvPrec === 'fp8' ? 'FP8 (1B)' : 'FP16 (2B)';
         if (v.pdMode === 'colocated') {
+          if (m.sloViolated) {
+            return (
+              `当前处于<b>混部同卡基线（Colocated）</b>：无跨池 KV 传输（<b>0 ms</b>），但每来一条 ${m.seqK}K 新请求的 Prefill（线性层约 ${num(m.prefillComputeMs, 1)} ms）就会抢占整组算力，` +
+              `把在线 Decode 用户的 P99 ITL 从 ${num(m.baseItlMs, 1)} ms 顶爆到 <b>${num(m.itlP99Ms, 1)} ms</b>（远超 ${m.itlSloMs} ms SLO）！切到“PD 分离”看算存解耦。`
+            );
+          }
           return (
-            `当前处于<b>混部同卡基线（Colocated）</b>：无跨节点 KV 传输（<b>0 ms</b>），但每来一条 ${m.seqK}K 新请求的 Prefill（${num(m.prefillComputeMs, 1)} ms）就会抢占整组算力，` +
-            `把在线 Decode 用户的 P99 ITL 顶爆到 <b>${num(m.itlP99Ms, 1)} ms</b>（远超 ${m.itlSloMs} ms SLO）！切到“PD 分离”看算存解耦。`
+            `当前处于<b>混部同卡基线（Colocated）</b>：无跨池 KV 传输（<b>0 ms</b>），短上下文下 P99 ITL 为 <b>${num(m.itlP99Ms, 1)} ms</b>（尚在 ${m.itlSloMs} ms SLO 内），` +
+            `但每来一条 ${m.seqK}K Prefill 仍会把 Decode 延迟从 <b>${num(m.baseItlMs, 1)} ms</b> 瞬间拉高到 <b>${num(m.itlP99Ms, 1)} ms</b>——调高上下文到 32K/64K 即可看到它击穿 SLO！`
           );
         }
+        const nvl8Note =
+          m.fabricId === 'nvlink' && !m.fabric.inDomainPd
+            ? '（注：H100 NVL8 整机共 8 卡，两组 TP8 跨节点仍需 IB，此处按同域 NVLink 4 带宽示意；NVL72 才可同域容纳两组 TP8）'
+            : '';
         return (
-          `<b>PD 分离（Disaggregated）</b>把计算受限的 Prefill（Ch1）与带宽受限的 Decode 拆到独立 GPU 池：` +
+          `<b>PD 分离（Disaggregated）</b>把算力受限的 Prefill（Ch1）与带宽受限的 Decode 拆到独立 TP8 池：` +
           `Decode P99 ITL 稳在 <b>${num(m.itlP99Ms, 1)} ms</b>（轻松达标 ${m.itlSloMs} ms SLO）；` +
-          `1 条 ${m.seqK}K ${precLbl} KV Cache（<b>${num(m.kvGB, 2)} GB</b>）经 ${m.fabric.name.zh}（单向 ${m.fabric.unidirGBs} GB/s）只需 <b>${num(m.kvTransferMs, 2)} ms</b>` +
+          `8 卡各自并行经独立 ${m.fabric.name.zh} 通道（共 ${num(m.aggUnidirGBs)} GB/s）传 1/8 分片（${num(m.perGpuKvGB, 2)} GB/卡，总 KV ${num(m.kvGB, 2)} GB ${precLbl}），只需 <b>${num(m.kvTransferMs, 2)} ms</b>` +
           (v.pdKvPrec === 'fp16'
-            ? `（切到 FP8 KV 可立刻减半到 ${num(m.fp8TransferMs, 2)} ms！）。`
-            : `（相比 FP16 的 ${num(m.fp16TransferMs, 2)} ms 已减半！）。`)
+            ? `（切到 FP8 KV 可立刻减半到 ${num(m.fp8TransferMs, 2)} ms）${nvl8Note}。`
+            : `（相比 FP16 的 ${num(m.fp16TransferMs, 2)} ms 已减半）${nvl8Note}。`)
         );
       },
       en: (v) => {
         const m = pdMetrics(v.chipId, v.pdMode, v.pdSeqK, v.pdKvPrec, v.pdFabric);
         const precLbl = v.pdKvPrec === 'fp8' ? 'FP8 (1B)' : 'FP16 (2B)';
         if (v.pdMode === 'colocated') {
+          if (m.sloViolated) {
+            return (
+              `At this <b>Colocated baseline</b>, KV transfer is <b>0 ms</b> (same GPUs), but each arriving ${m.seqK}K Prefill (~${num(m.prefillComputeMs, 1)} ms linear-layer compute) hijacks compute and ` +
+              `spikes active Decode P99 ITL from ${num(m.baseItlMs, 1)} ms to <b>${num(m.itlP99Ms, 1)} ms</b> (blowing past the ${m.itlSloMs} ms SLO)! Switch to PD Disaggregated to decouple them.`
+            );
+          }
           return (
-            `At this <b>Colocated baseline</b>, KV transfer is <b>0 ms</b> (same GPUs), but each arriving ${m.seqK}K Prefill (${num(m.prefillComputeMs, 1)} ms) hijacks compute and ` +
-            `spikes active Decode P99 ITL to <b>${num(m.itlP99Ms, 1)} ms</b> (blowing past the ${m.itlSloMs} ms SLO)! Switch to PD Disaggregated to decouple them.`
+            `At this <b>Colocated baseline</b>, KV transfer is <b>0 ms</b> and short-context P99 ITL (<b>${num(m.itlP99Ms, 1)} ms</b>) stays under the ${m.itlSloMs} ms SLO—` +
+            `yet each arriving ${m.seqK}K Prefill still spikes Decode latency from <b>${num(m.baseItlMs, 1)} ms</b> to <b>${num(m.itlP99Ms, 1)} ms</b> (raise context to 32K/64K to see it breach SLO!).`
           );
         }
+        const nvl8Note =
+          m.fabricId === 'nvlink' && !m.fabric.inDomainPd
+            ? ' (Note: H100 NVL8 has 8 GPUs total, so 2×TP8 spans nodes over IB; NVL72 fits both TP8 pools inside one NVLink domain)'
+            : '';
         return (
-          `<b>PD Disaggregated</b> splits compute-bound Prefill (Ch1) from bandwidth-bound Decode onto separate GPU pools: ` +
-          `Decode P99 ITL stays smooth at <b>${num(m.itlP99Ms, 1)} ms</b> (well under the ${m.itlSloMs} ms SLO), ` +
-          `while shipping one ${m.seqK}K ${precLbl} KV Cache (<b>${num(m.kvGB, 2)} GB</b>) over ${m.fabric.name.en} (${m.fabric.unidirGBs} GB/s unidir) takes <b>${num(m.kvTransferMs, 2)} ms</b>` +
+          `<b>PD Disaggregated</b> splits compute-bound Prefill (Ch1) and HBM-bound Decode onto separate TP8 pools: ` +
+          `Decode P99 ITL stays smooth at <b>${num(m.itlP99Ms, 1)} ms</b> (under the ${m.itlSloMs} ms SLO), ` +
+          `while all 8 GPUs ship their 1/8 KV shard (${num(m.perGpuKvGB, 2)} GB/GPU; ${num(m.kvGB, 2)} GB ${precLbl} total) in parallel over 8× ${m.fabric.name.en} rails (${num(m.aggUnidirGBs)} GB/s agg) in <b>${num(m.kvTransferMs, 2)} ms</b>` +
           (v.pdKvPrec === 'fp16'
-            ? ` (switching to FP8 KV halves this to ${num(m.fp8TransferMs, 2)} ms!).`
-            : ` (already halved from FP16’s ${num(m.fp16TransferMs, 2)} ms!).`)
+            ? ` (FP8 KV halves this to ${num(m.fp8TransferMs, 2)} ms)${nvl8Note}.`
+            : ` (halved from FP16’s ${num(m.fp16TransferMs, 2)} ms)${nvl8Note}.`)
         );
       },
     },
     look: {
-      zh: () => '先切到“PD 分离”看 Decode ITL 尖峰被抹平；再把 KV 精度从 FP16 切到 FP8（呼应 Ch3）、把互连切到 NVLink 5 NVL72，看 KV 传输耗时断崖式跌到毫秒级！',
-      en: () => 'Switch to PD Disaggregated to flatten the Decode ITL spike; then flip KV from FP16 to FP8 (Ch3 callback) and switch fabric to NVLink 5 NVL72 to watch KV transfer collapse!',
+      zh: () => '先切到“PD 分离”看 Decode ITL 尖峰被抹平；再把 KV 精度从 FP16 切到 FP8（呼应 Ch3）、把互连切到域内 NVLink，看 8 路并行 KV 传输耗时跌到毫秒级！',
+      en: () => 'Switch to PD Disaggregated to flatten the Decode ITL spike; then flip KV from FP16 to FP8 (Ch3 callback) and switch fabric to NVLink to watch 8-rail KV transfer collapse!',
     },
     think: {
       zh: () => '把四章串起来：为什么说 Ch1 Roofline、Ch2 SM、Ch3 FP8 KV 和 Ch4 NVLink/RDMA 共同决定了 PD 分离能不能落地？',
@@ -560,8 +580,8 @@ const CH4_ANCHOR_NOTES = {
     en: 'Note: Aggregate bidirectional NVLink bandwidth is 900 / 1,800 / 3,600 GB/s on H100 / B200 / Rubin (unidirectional transfer uses half); Rubin NIC details are undisclosed.',
   },
   collectives: {
-    zh: '注：NVSwitch Gen3/Gen4 SHARP 支持网内规约，在大规模 NVL72 下每卡通信量比 Ring 降低近 50%；Rubin NVSwitch SHARP 具体代际细节未公开。',
-    en: 'Note: NVSwitch Gen3/Gen4 SHARP performs in-network reduction, cutting per-GPU wire traffic by ~50% vs Ring at NVL72; Rubin SHARP generation details are undisclosed.',
+    zh: '注：H100 的第 3 代 NVSwitch（NVLink SHARP）与 B200 的 NVLink Switch（FP8 SHARP）支持网内规约，NVL72 下每卡流量比 Ring 降低近 50%；Rubin SHARP 细节未公开。',
+    en: 'Note: H100’s 3rd-gen NVSwitch (NVLink SHARP) and B200’s NVLink Switch (FP8 SHARP) cut per-GPU wire traffic by ~50% vs Ring at NVL72; Rubin SHARP details are undisclosed.',
   },
   parallel: {
     zh: '注：TP4 单层耗时按 2048 token × 8192 hidden × BF16（33.55 MB 激活，2 次 Ring All-Reduce）计算。NVL72 允许在单机柜内直接做大范围 TP+EP。',
@@ -576,7 +596,7 @@ const CH4_ANCHOR_NOTES = {
     en: 'Note: Compute grows 8.8× from H100 to Rubin while NVLink grows 4×—shorter GEMMs make comm harder to hide, raising the value of chunked overlap and DualPipe.',
   },
   pd: {
-    zh: '注：KV Cache 字节数与第 3 章第 6 步 Llama-3 70B GQA（80 层 × 8 KV 头 × 128 维）完全一致：FP16 = 320 KiB/tok，FP8 = 160 KiB/tok。',
-    en: 'Note: KV Cache bytes match Ch3 Step 6 Llama-3 70B GQA exactly (80 layers × 8 KV heads × 128 dim): 320 KiB/tok in FP16, 160 KiB/tok in FP8.',
+    zh: '注：KV 字节数与 Ch3 第 6 步 Llama-3 70B GQA（80 层 × 8 KV 头 × 128 维）一致：FP16 = 320 KiB/tok，FP8 = 160 KiB/tok；TP8 下每卡持 1/8 分片并行走 8 条独立链路。Prefill 耗时按线性层 2·P·tokens 估算（未计长上下文二次 Attention FLOPs）。',
+    en: 'Note: KV bytes match Ch3 Step 6 Llama-3 70B GQA (80L × 8 KV heads × 128 dim): 320 KiB/tok FP16, 160 KiB/tok FP8; TP8 ships 1/8 shard per GPU across 8 parallel rails. Prefill time models linear-layer 2·P·tokens FLOPs (excluding quadratic attention FLOPs).',
   },
 };

@@ -54,7 +54,7 @@ const CH4_TRITON = [
 
 const CH4_CUDA_HOPPER = [
   ['// Hopper H100: NVLink 4 (450 GB/s unidir, NVL8)', ['ladder']],
-  ['// 2. NVSwitch Gen3 SHARP: 1.0x wire vs 1.5x Ring', ['collectives']],
+  ['// 2. 3rd-gen NVSwitch (NVLink SHARP): 1.0x wire', ['collectives']],
   ['multimem.ld_reduce.relaxed.sys.add.f16x2', ['collectives', 'smcontention']],
   ['    r0, [nvls_mc_ptr];  // in-switch SHARP sum', ['collectives', 'smcontention']],
   ['multimem.st.relaxed.sys.f16x2 [nvls_mc_ptr], r0;', ['collectives']],
@@ -80,7 +80,7 @@ const CH4_CUDA_HOPPER = [
 const CH4_CUDA_BLACKWELL = [
   ['// Blackwell B200: NVLink 5 (900 GB/s, NVL72)', ['ladder']],
   ['// (Rubin NIC/SHARP ISA undisclosed; B200 shown)', ['ladder', 'smcontention']],
-  ['// 2. NVSwitch Gen4 SHARP: 50% less wire at NVL72', ['collectives']],
+  ['// 2. NVLink Switch (FP8 SHARP): 50% less wire', ['collectives']],
   ['multimem.ld_reduce.relaxed.sys.add.bf16x2', ['collectives', 'smcontention']],
   ['    r0, [nvl72_mc_ptr]; // 72-GPU switch reduce', ['collectives', 'smcontention']],
   ['multimem.st.relaxed.sys.bf16x2 [nvl72_mc_ptr], r0;', ['collectives']],
@@ -97,7 +97,7 @@ const CH4_CUDA_BLACKWELL = [
   ['  cudaStreamWaitEvent(comm_s, ev[i], 0);', ['overlap']],
   ['  ncclReduceScatter(y[i], out[i], n/K, comm_s);', ['collectives', 'overlap']],
   ['}', []],
-  ['// 6. PD Disagg inside NVL72: sub-12ms FP8 KV TX', ['pd']],
+  ['// 6. PD Disagg inside NVL72: 8-rail FP8 KV TX', ['pd']],
   ['cudaMemcpyPeerAsync(d_kv, d_gpu, p_kv, p_gpu, sz);', ['pd']],
 ];
 

@@ -38,7 +38,7 @@ const CH4_UI = {
   opReduceScatter: { zh: 'Reduce-Scatter', en: 'Reduce-Scatter' },
   opAllToAll: { zh: 'All-to-All', en: 'All-to-All' },
   topoRing: { zh: 'Ring 环形', en: 'Ring' },
-  topoTree: { zh: 'Tree 双二叉树', en: 'Double Binary Tree' },
+  topoTree: { zh: 'Tree 二叉树', en: 'Tree (Binary Tree)' },
   topoSharp: { zh: 'NVSwitch SHARP', en: 'NVSwitch SHARP' },
   // Step 3
   modeTP: { zh: 'TP 张量并行', en: 'TP (Tensor)' },

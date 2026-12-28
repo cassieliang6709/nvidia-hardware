@@ -502,20 +502,37 @@ assert.equal(ov2.makespanUs, 324);
 assert.equal(ov4.makespanUs, 292);
 assert.equal(ov8.makespanUs, 288);
 assert.equal(ovDp.makespanUs, 252);
-assert.ok(ovDp.hiddenShare > 0.92);
+const dpCompSum = ovDp.compBlocks.reduce((acc, b) => acc + (b.end - b.start), 0);
+const dpCommSum = ovDp.commBlocks.reduce((acc, b) => acc + (b.end - b.start), 0);
+const dpCompEnd = Math.max(...ovDp.compBlocks.map((b) => b.end));
+const dpCommEnd = Math.max(...ovDp.commBlocks.map((b) => b.end));
+assert.equal(dpCompSum, ovDp.tComp, 'DualPipe compute blocks must sum to exact tComp (240 us)');
+assert.equal(dpCommSum, ovDp.tComm, 'DualPipe comm blocks must sum to exact tComm (160 us)');
+assert.equal(dpCommEnd - dpCompEnd, ovDp.exposedUs, 'DualPipe exposedUs must match commEnd - compEnd exactly');
+assert.equal(ovDp.exposedUs, 12);
+assert.ok(Math.abs(ovDp.hiddenShare - (1 - 12 / 160)) < 1e-9);
 
-// Step 6 math assertions: PD Disaggregation KV bytes match Ch3 Step 6 exactly
+// Step 6 math assertions: PD Disaggregation KV bytes match Ch3 Step 6 + TP8 8-rail parallel transfer + chip-aware NVLink
 const pdCol = ch4.pdMetrics('h100', 'colocated', 32, 'fp16', 'ib_ndr');
 const pdDis16 = ch4.pdMetrics('h100', 'disagg', 32, 'fp16', 'ib_ndr');
 const pdDis8 = ch4.pdMetrics('h100', 'disagg', 32, 'fp8', 'ib_ndr');
-const pdNvl = ch4.pdMetrics('b200', 'disagg', 4, 'fp8', 'nvl5');
+const pdNvlH100 = ch4.pdMetrics('h100', 'disagg', 32, 'fp8', 'nvlink');
+const pdNvlB200 = ch4.pdMetrics('b200', 'disagg', 32, 'fp8', 'nvlink');
+const pdNvlRubin = ch4.pdMetrics('rubin', 'disagg', 32, 'fp8', 'nvlink');
 assert.equal(pdCol.bytesPerToken, 327680, 'Ch4 Step 6 FP16 KV bytes/tok must match Ch3 Step 6');
 assert.equal(pdDis8.bytesPerToken, 163840, 'Ch4 Step 6 FP8 KV bytes/tok must halve FP16');
+assert.equal(pdDis16.rails, 8, 'TP8 must transfer across 8 parallel rails');
+assert.equal(pdDis16.aggUnidirGBs, 400, '8 x 50 GB/s IB NDR = 400 GB/s aggregate');
+assert.ok(Math.abs(pdDis16.perGpuKvGB - pdDis16.kvGB / 8) < 1e-9);
+assert.ok(Math.abs(pdDis16.kvTransferMs - (pdDis16.perGpuKvGB / 50) * 1000) < 1e-6);
 assert.equal(pdCol.kvTransferMs, 0);
 assert.equal(pdCol.sloViolated, true);
 assert.equal(pdDis16.sloViolated, false);
 assert.ok(Math.abs(pdDis16.kvTransferMs / pdDis8.kvTransferMs - 2) < 1e-6);
-assert.ok(pdNvl.kvTransferMs < 1.0, '4K FP8 KV over NVLink 5 NVL72 must be sub-millisecond');
+assert.equal(pdNvlH100.fabric.unidirGBs, 450, 'H100 NVLink option must use NVLink 4 (450 GB/s)');
+assert.equal(pdNvlB200.fabric.unidirGBs, 900, 'B200 NVLink option must use NVLink 5 (900 GB/s)');
+assert.equal(pdNvlRubin.fabric.unidirGBs, 1800, 'Rubin NVLink option must use NVLink 6 (1,800 GB/s)');
+assert.ok(pdNvlB200.kvTransferMs < 1.0, '32K FP8 KV over 8-rail NVLink 5 NVL72 must be sub-millisecond');
 
 // Ch4 UI bilingual parity
 for (const [key, pair] of Object.entries(ch4.CH4_UI)) {
@@ -574,7 +591,7 @@ const ch4Variants = [
     pdMode: 'disagg',
     pdSeqK: 4,
     pdKvPrec: 'fp8',
-    pdFabric: 'nvl5',
+    pdFabric: 'nvlink',
   },
   {
     sizeMB: 4,
@@ -629,7 +646,38 @@ for (const language of ['zh', 'en']) {
           const gist = step.gist[language](v);
           assert.match(gist, /0 ms/, `${where}: colocated baseline must note 0 ms KV transfer`);
         }
+        assert.doesNotMatch(html, /CE\/TMA|SHARP v3|SHARP v4/, `${where}: technical accuracy P2 guard`);
       }
+  // Step 6 Colocated SLO consistency across ALL chips x ALL seqK (4, 16, 32, 64)
+  const pdStep = ch4.CH4_STEPS.find((s) => s.id === 'pd');
+  for (const chipId of ch4.CHIP_IDS) {
+    for (const seqK of [4, 16, 32, 64]) {
+      const m = ch4.pdMetrics(chipId, 'colocated', seqK, 'fp16', 'ib_ndr');
+      const v = {
+        ...ch4Variants[0],
+        step: pdStep,
+        chipId,
+        chip: ch4.CHIPS[chipId],
+        pdMode: 'colocated',
+        pdSeqK: seqK,
+      };
+      const copy = pdStep.gist[language](v) + '\n' + ch4.inspectorHtml(v);
+      const tag = `ch4/${language}/pd-colocated/${chipId}/${seqK}K`;
+      if (!m.sloViolated) {
+        assert.doesNotMatch(
+          copy,
+          /远超|顶爆|blowing past|breaching the 50 ms SLO/,
+          `${tag}: sloViolated=false must NEVER claim SLO is violated`,
+        );
+      } else {
+        assert.match(
+          copy,
+          language === 'zh' ? /远超|超过/ : /blowing past|breaching/,
+          `${tag}: sloViolated=true must note SLO breach`,
+        );
+      }
+    }
+  }
   for (const name of Object.keys(ch4.CH4_DRAWERS)) {
     const html = ch4.drawerHtml(name, 'h100');
     assert.doesNotMatch(html, /undefined|NaN|\bnull\b|\[object/, `ch4/${language}/${name}`);

@@ -348,6 +348,10 @@ svg.ch4-svg {
 #inspector > div {
   min-width: 0;
 }
+#inspector .slider {
+  gap: 4px 12px;
+  align-items: baseline;
+}
 #inspector .bar-row {
   grid-template-columns: minmax(110px, 152px) minmax(40px, 1fr) auto;
 }

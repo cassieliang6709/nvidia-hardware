@@ -10,7 +10,7 @@ const CH4_CHIP_SPECS = {
     nvlinkBidirGBs: 900,
     domainName: 'NVL8',
     domainGPUs: 8,
-    sharpGen: 'NVSwitch Gen3 (SHARP v3)',
+    sharpGen: '3rd-gen NVSwitch (NVLink SHARP)',
     nicModel: 'ConnectX-7 (IB NDR 400G)',
     nicUnidirGBs: 50,
     ibgdaSupported: true,
@@ -22,7 +22,7 @@ const CH4_CHIP_SPECS = {
     nvlinkBidirGBs: 1800,
     domainName: 'NVL72',
     domainGPUs: 72,
-    sharpGen: 'NVSwitch Gen4 (SHARP v4)',
+    sharpGen: 'NVLink Switch (FP8 SHARP)',
     nicModel: 'ConnectX-7 / ConnectX-8 (400G/800G)',
     nicUnidirGBs: 100,
     ibgdaSupported: true,
@@ -504,38 +504,42 @@ function overlapMetrics(schedMode, chunks) {
 
   if (schedMode === 'dualpipe') {
     // DeepSeek-V3 DualPipe steady-state bidirectional window:
-    // Compute lane executes Forward (Attn + MLP) and Backward (Attn + MLP) = 240 us total,
-    // while Comm lane overlaps Dispatch/Combine in both directions = 160 us total,
-    // leaving only a tiny 12 us barrier/sync edge exposed!
+    // Compute blocks sum to EXACTLY 240 us (54 + 64 + 58 + 64 = 240 us, ending at 240 us).
+    // Comm blocks sum to EXACTLY 160 us (4 x 40 us), ending at 252 us.
+    // All metrics are derived directly from compBlocks and commBlocks so visual & math never drift!
     const compBlocks = [
-      { id: 'attn_f', start: 0, end: 52, kind: 'fwd', label: 'Attn F' },
+      { id: 'attn_f', start: 0, end: 54, kind: 'fwd', label: 'Attn F' },
       { id: 'mlp_f', start: 54, end: 118, kind: 'fwd', label: 'MLP F' },
-      { id: 'attn_b', start: 122, end: 180, kind: 'bwd', label: 'Attn B' },
-      { id: 'mlp_b', start: 182, end: 244, kind: 'bwd', label: 'MLP B' },
+      { id: 'attn_b', start: 118, end: 176, kind: 'bwd', label: 'Attn B' },
+      { id: 'mlp_b', start: 176, end: 240, kind: 'bwd', label: 'MLP B' },
     ];
     const commBlocks = [
-      { id: 'disp_f', start: 12, end: 52, kind: 'comm_f', label: 'Disp F' },
-      { id: 'comb_f', start: 72, end: 112, kind: 'comm_f', label: 'Comb F' },
-      { id: 'disp_b', start: 132, end: 172, kind: 'comm_b', label: 'Disp B' },
+      { id: 'disp_f', start: 10, end: 50, kind: 'comm_f', label: 'Disp F' },
+      { id: 'comb_f', start: 68, end: 108, kind: 'comm_f', label: 'Comb F' },
+      { id: 'disp_b', start: 126, end: 166, kind: 'comm_b', label: 'Disp B' },
       { id: 'comb_b', start: 212, end: 252, kind: 'comm_b', label: 'Comb B' },
     ];
-    const makespanUs = 252; // 240 compute + 12 exposed edge/sync
-    const exposedUs = makespanUs - tComp; // 12 us
-    const exposedShare = exposedUs / tComm; // 7.5%
-    const hiddenShare = 1 - exposedShare; // 92.5%
-    const speedup = serialUs / makespanUs; // 1.587x
+    const compSumUs = compBlocks.reduce((acc, b) => acc + (b.end - b.start), 0); // exact 240 us
+    const commSumUs = commBlocks.reduce((acc, b) => acc + (b.end - b.start), 0); // exact 160 us
+    const compEndUs = Math.max(...compBlocks.map((b) => b.end)); // exact 240 us
+    const commEndUs = Math.max(...commBlocks.map((b) => b.end)); // exact 252 us
+    const makespanUs = Math.max(compEndUs, commEndUs); // exact 252 us
+    const exposedUs = Math.max(0, makespanUs - compEndUs); // exact 12 us past compute
+    const exposedShare = exposedUs / commSumUs; // exact 12/160 = 7.5%
+    const hiddenShare = 1 - exposedShare; // exact 92.5%
+    const speedup = serialUs / makespanUs; // 400 / 252 = 1.5873x
     return {
       schedMode,
       chunks: 4,
-      tComp,
-      tComm,
+      tComp: compSumUs,
+      tComm: commSumUs,
       serialUs,
       makespanUs,
       exposedUs,
       exposedShare,
       hiddenShare,
       speedup,
-      launchOverheadUs: 4,
+      launchOverheadUs: 0,
       compBlocks,
       commBlocks,
     };
@@ -597,46 +601,63 @@ const PD_MODEL = {
   itlSloMs: 50,
 };
 
-const PD_FABRICS = {
-  ib_ndr: {
-    id: 'ib_ndr',
-    name: { zh: 'IB NDR 400G', en: 'IB NDR 400G' },
-    unidirGBs: 50,
-    bidirGBs: 100,
-    tier: 'scaleout',
-  },
-  ib_xdr: {
-    id: 'ib_xdr',
-    name: { zh: 'IB XDR 800G', en: 'IB XDR 800G' },
-    unidirGBs: 100,
-    bidirGBs: 200,
-    tier: 'scaleout',
-  },
-  nvl5: {
-    id: 'nvl5',
-    name: { zh: 'NVLink 5 (NVL72)', en: 'NVLink 5 (NVL72)' },
-    unidirGBs: 900,
-    bidirGBs: 1800,
+function pdFabricSpec(chipId, fabricId) {
+  if (fabricId === 'ib_ndr') {
+    return {
+      id: 'ib_ndr',
+      name: { zh: 'IB NDR 400G', en: 'IB NDR 400G' },
+      unidirGBs: 50,
+      bidirGBs: 100,
+      tier: 'scaleout',
+      inDomainPd: false,
+    };
+  }
+  if (fabricId === 'ib_xdr') {
+    return {
+      id: 'ib_xdr',
+      name: { zh: 'IB XDR 800G', en: 'IB XDR 800G' },
+      unidirGBs: 100,
+      bidirGBs: 200,
+      tier: 'scaleout',
+      inDomainPd: false,
+    };
+  }
+  // Chip-aware NVLink option: H100 NVLink 4 (NVL8), B200 NVLink 5 (NVL72), Rubin NVLink 6 (NVL72)
+  const spec = CH4_CHIP_SPECS[chipId];
+  return {
+    id: 'nvlink',
+    name: {
+      zh: `${spec.nvlinkGen} (${spec.domainName})`,
+      en: `${spec.nvlinkGen} (${spec.domainName})`,
+    },
+    unidirGBs: spec.nvlinkUnidirGBs,
+    bidirGBs: spec.nvlinkBidirGBs,
     tier: 'scaleup',
-  },
-};
+    inDomainPd: spec.domainGPUs >= PD_MODEL.tp * 2, // True on NVL72 (72 >= 16); false for 2xTP8 on NVL8 (8 GPUs total)
+  };
+}
 
 function pdMetrics(chipId, pdMode, seqK, kvPrec, fabricId) {
   const chip = CHIPS[chipId];
-  const fabric = PD_FABRICS[fabricId];
+  const fabric = pdFabricSpec(chipId, fabricId);
   const bpe = kvPrec === 'fp8' ? 1.0 : 2.0;
   const seqLen = seqK * 1024;
+  const rails = PD_MODEL.tp; // TP=8: each GPU holds 1/8 KV shard (1 KV head) and ships over its own rail in parallel
 
   // Exact KV Cache bytes for 1 request (consistent with Ch3 Step 6)
   const bytesPerToken = 2 * PD_MODEL.layers * PD_MODEL.nKvHeads * PD_MODEL.dHead * bpe;
   const kvBytes = bytesPerToken * seqLen;
-  const kvGB = kvBytes / 1e9; // decimal GB
+  const kvGB = kvBytes / 1e9; // decimal GB total across 8 GPUs
+  const perGpuKvBytes = kvBytes / rails;
+  const perGpuKvGB = perGpuKvBytes / 1e9;
+  const aggUnidirGBs = fabric.unidirGBs * rails; // 8 parallel rails (1 per TP GPU)
 
-  // Single-direction KV transfer time across chosen fabric (ms)
-  const rawTransferMs = (kvBytes / (fabric.unidirGBs * 1e9)) * 1e3;
+  // Parallel 8-rail single-direction KV transfer time across chosen fabric (ms):
+  //   time = perGpuKvBytes / (unidirGBs_per_gpu) = kvBytes / (8 * unidirGBs_per_gpu)
+  const rawTransferMs = (perGpuKvBytes / (fabric.unidirGBs * 1e9)) * 1e3;
   const kvTransferMs = pdMode === 'disagg' ? rawTransferMs : 0;
 
-  // Prefill compute latency on 8-GPU TP8 node at 60% effective FP8 MFU (ms)
+  // Prefill linear-layer FLOPs (2 * P * tokens, excluding quadratic attention FLOPs) on 8-GPU TP8 at 60% MFU (ms)
   const prefillFlops = 2 * PD_MODEL.paramsB * 1e9 * seqLen;
   const effClusterFlopsPerSec = PD_MODEL.tp * chip.fp8 * 1e15 * 0.6;
   const prefillComputeMs = (prefillFlops / effClusterFlopsPerSec) * 1e3;
@@ -654,8 +675,9 @@ function pdMetrics(chipId, pdMode, seqK, kvPrec, fabricId) {
   const ttftMs = pdMode === 'colocated' ? prefillComputeMs + baseItlMs : prefillComputeMs + kvTransferMs;
   const sloViolated = itlP99Ms > PD_MODEL.itlSloMs;
 
-  // Compare FP16 vs FP8 KV transfer on same fabric for clear Ch3 callback
-  const fp16TransferMs = ((2 * PD_MODEL.layers * PD_MODEL.nKvHeads * PD_MODEL.dHead * 2.0 * seqLen) / (fabric.unidirGBs * 1e9)) * 1e3;
+  // Compare FP16 vs FP8 KV transfer on same 8-rail fabric for clear Ch3 callback
+  const fp16PerGpuBytes = (2 * PD_MODEL.layers * PD_MODEL.nKvHeads * PD_MODEL.dHead * 2.0 * seqLen) / rails;
+  const fp16TransferMs = (fp16PerGpuBytes / (fabric.unidirGBs * 1e9)) * 1e3;
   const fp8TransferMs = fp16TransferMs / 2;
 
   return {
@@ -666,11 +688,15 @@ function pdMetrics(chipId, pdMode, seqK, kvPrec, fabricId) {
     seqLen,
     kvPrec,
     bpe,
-    fabricId,
+    fabricId: fabric.id,
     fabric,
+    rails,
+    aggUnidirGBs,
     bytesPerToken,
     kvBytes,
     kvGB,
+    perGpuKvBytes,
+    perGpuKvGB,
     rawTransferMs,
     kvTransferMs,
     prefillComputeMs,

@@ -326,7 +326,7 @@ function collectivesStageHtml(v) {
       'middle',
     );
   } else if (s.topo === 'tree') {
-    topoSvg += svgText(592, 32, 'zone-bold', lang === 'zh' ? '双二叉树（4 拍）' : 'Binary Tree (4 ticks)', 'middle');
+    topoSvg += svgText(592, 32, 'zone-bold', lang === 'zh' ? '二叉树拓扑（4 拍）' : 'Binary Tree (4 ticks)', 'middle');
     const coords = {
       0: [592, 66],
       1: [520, 126],
@@ -718,13 +718,13 @@ function smContentionStageHtml(v) {
   // Chip-accurate SM grid layout: H100 132 (12x11), B200 148 (14x11), Rubin 224 (16x14)
   const cols = v.chipId === 'rubin' ? 16 : v.chipId === 'b200' ? 14 : 12;
   const rows = Math.ceil(m.totalSMs / cols);
-  const padX = 16;
+  const padX = 14;
   const padY = 36;
-  const boxW = 394;
+  const boxW = 384;
   const boxH = 194;
   const stepX = boxW / cols;
   const stepY = boxH / rows;
-  const sqW = Math.min(26, stepX - 4);
+  const sqW = Math.min(25, stepX - 4);
   const sqH = Math.min(14, stepY - 3);
 
   let tiles = '';
@@ -738,9 +738,9 @@ function smContentionStageHtml(v) {
     tiles += `<rect class="${isComm ? commCls : 'sm-gemm'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${sqW.toFixed(1)}" height="${sqH.toFixed(1)}" rx="2"/>`;
   }
 
-  // Right side (x = 436..706): Live GEMM TFLOPS Loss Meter + Architecture Offload Box
-  const rx = 438;
-  const rw = 266;
+  // Right side (x = 420..708, 288 px wide, inner text width = 264 px): guaranteed inside viewBox 720!
+  const rx = 420;
+  const rw = 288;
   const meterW = rw - 24;
   const gemmW = meterW * m.gemmShare;
   const commW = meterW * m.smLossShare;
@@ -748,15 +748,15 @@ function smContentionStageHtml(v) {
   const pathTitle =
     v.smStrat === 'nccl_sm'
       ? lang === 'zh'
-        ? '通信路径：SM Warp 直接搬运 + 规约'
+        ? '路径：SM Warp 搬运 + 规约'
         : 'Path: SM Warps Copy + Reduce'
       : v.smStrat === 'ce_sharp'
         ? lang === 'zh'
-          ? '通信路径：Copy Engine + NVSwitch SHARP'
-          : 'Path: Copy Engine + NVSwitch SHARP'
+          ? '路径：Copy Engine + SHARP'
+          : 'Path: Copy Engine + SHARP'
         : lang === 'zh'
-          ? '通信路径：GPU Warp 直敲 NIC 门铃 (IBGDA)'
-          : 'Path: GPU-Initiated NIC Doorbell (IBGDA)';
+          ? '路径：GPU 直驱 RDMA (IBGDA)'
+          : 'Path: GPU-Initiated RDMA (IBGDA)';
 
   const pathDetail1 =
     v.smStrat === 'nccl_sm'
@@ -765,38 +765,46 @@ function smContentionStageHtml(v) {
         : `Claims ${m.commSMs} SMs → starves GEMM waves`
       : v.smStrat === 'ce_sharp'
         ? lang === 'zh'
-          ? 'DMA 归 Copy Engine，加法归交换机硅片'
-          : 'DMA on Copy Engine, sum in switch silicon'
+          ? 'DMA 归 Copy Engine，加法归交换机'
+          : 'DMA on CE; sum in switch silicon'
         : lang === 'zh'
-          ? '绕过 CPU 代理线程，消除 MoE 尾延迟抖动'
-          : 'Bypasses CPU proxy, cuts MoE tail jitter';
+          ? '绕过 CPU 代理，消除 MoE 尾延迟抖动'
+          : 'Bypasses CPU proxy for MoE decode';
 
-  const pathDetail2 =
-    m.rubinUndisclosed
-      ? lang === 'zh'
-        ? 'Rubin NIC / SHARP / 默认通道数：未公开'
-        : 'Rubin NIC / SHARP / default channels: Undisclosed'
-      : lang === 'zh'
-        ? `RDMA 启动抖动：~${m.launchJitterUs} µs · 留给 GEMM：${m.gemmSMs} SMs`
-        : `RDMA launch jitter: ~${m.launchJitterUs} µs · GEMM: ${m.gemmSMs} SMs`;
+  const pathDetail2a = m.rubinUndisclosed
+    ? lang === 'zh'
+      ? 'Rubin NIC / SHARP / 通道数：'
+      : 'Rubin NIC / SHARP / channels:'
+    : lang === 'zh'
+      ? `RDMA 抖动（示意模型）：~${m.launchJitterUs} µs`
+      : `RDMA jitter (model): ~${m.launchJitterUs} µs`;
+
+  const pathDetail2b = m.rubinUndisclosed
+    ? lang === 'zh'
+      ? '未公开（按 224 SM 示意建模）'
+      : 'Undisclosed (224 SMs modeled)'
+    : lang === 'zh'
+      ? `留给并发 GEMM：${m.gemmSMs} / ${m.totalSMs} SMs`
+      : `Free for GEMM: ${m.gemmSMs} / ${m.totalSMs} SMs`;
 
   const rightPanel =
-    `<rect x="${rx}" y="34" width="${rw}" height="196" rx="8" fill="#f8f9fa" stroke="#dfe2e5"/>` +
-    svgText(rx + 12, 56, 'zone-bold', lang === 'zh' ? `${v.chip.name} 并发 FP8 GEMM 有效算力` : `${v.chip.name} Effective Concurrent FP8 GEMM`) +
-    svgText(rx + 12, 82, 'tag-y', `${num(m.effFp8Tflops, 0)} TFLOPS`) +
-    svgText(rx + rw - 12, 82, 'zone mono', `/ ${num(m.peakFp8Tflops, 0)}`, 'end') +
-    `<rect x="${rx + 12}" y="94" width="${gemmW.toFixed(1)}" height="18" rx="3" fill="#467000"/>` +
-    `<rect x="${(rx + 12 + gemmW).toFixed(1)}" y="94" width="${Math.max(2, commW).toFixed(1)}" height="18" rx="3" fill="${v.smStrat === 'ibgda' ? '#2b5aa5' : '#a8540c'}"/>` +
-    svgText(rx + 12, 128, 'tag-y', `${lang === 'zh' ? 'GEMM 保有' : 'GEMM kept'} ${percent(m.gemmShare, 1)}`) +
-    svgText(rx + rw - 12, 128, v.smStrat === 'ibgda' ? 'tag-w' : 'tag-x', `${lang === 'zh' ? '通信占' : 'Comm'} ${percent(m.smLossShare, 1)}`, 'end') +
-    `<line class="axis-line" x1="${rx + 12}" y1="142" x2="${rx + rw - 12}" y2="142"/>` +
-    svgText(rx + 12, 162, 'zone-bold', pathTitle) +
-    svgText(rx + 12, 182, 'zone', pathDetail1) +
-    svgText(rx + 12, 202, m.rubinUndisclosed ? 'tag-x' : 'zone mono', pathDetail2);
+    `<rect x="${rx}" y="34" width="${rw}" height="202" rx="8" fill="#f8f9fa" stroke="#dfe2e5"/>` +
+    svgText(rx + 12, 54, 'zone-bold', lang === 'zh' ? `${v.chip.name} 并发 FP8 GEMM 有效算力` : `${v.chip.name} Concurrent FP8 GEMM`) +
+    svgText(rx + 12, 78, 'tag-y', `${num(m.effFp8Tflops, 0)} TFLOPS`) +
+    svgText(rx + rw - 12, 78, 'zone mono', `/ ${num(m.peakFp8Tflops, 0)}`, 'end') +
+    `<rect x="${rx + 12}" y="90" width="${gemmW.toFixed(1)}" height="16" rx="3" fill="#467000"/>` +
+    `<rect x="${(rx + 12 + gemmW).toFixed(1)}" y="90" width="${Math.max(2, commW).toFixed(1)}" height="16" rx="3" fill="${v.smStrat === 'ibgda' ? '#2b5aa5' : '#a8540c'}"/>` +
+    svgText(rx + 12, 122, 'tag-y', `${lang === 'zh' ? 'GEMM 保有' : 'GEMM kept'} ${percent(m.gemmShare, 1)}`) +
+    svgText(rx + rw - 12, 122, v.smStrat === 'ibgda' ? 'tag-w' : 'tag-x', `${lang === 'zh' ? '通信占' : 'Comm'} ${percent(m.smLossShare, 1)}`, 'end') +
+    `<line class="axis-line" x1="${rx + 12}" y1="134" x2="${rx + rw - 12}" y2="134"/>` +
+    svgText(rx + 12, 154, 'zone-bold', pathTitle) +
+    svgText(rx + 12, 174, 'zone', pathDetail1) +
+    svgText(rx + 12, 196, m.rubinUndisclosed ? 'tag-x' : 'zone mono', pathDetail2a) +
+    svgText(rx + 12, 216, m.rubinUndisclosed ? 'tag-x' : 'zone mono', pathDetail2b);
 
   const svg =
-    `<svg class="ch4-svg sm-grid-box" viewBox="0 0 720 244" role="img" aria-label="${escapeHtml(v.chip.name)} SM grid">` +
-    svgText(16, 22, 'zone-bold', lang === 'zh' ? `${v.chip.name} 整片 ${m.totalSMs} 颗 SM 实时分配（绿 = GEMM，橙/蓝 = 通信占格）` : `${v.chip.name} ${m.totalSMs}-SM Allocation (Green = GEMM, Orange/Blue = Comm)`) +
+    `<svg class="ch4-svg sm-grid-box" viewBox="0 0 720 248" role="img" aria-label="${escapeHtml(v.chip.name)} SM grid">` +
+    svgText(14, 22, 'zone-bold', lang === 'zh' ? `${v.chip.name} 整片 ${m.totalSMs} 颗 SM 实时分配（绿 = GEMM，橙/蓝 = 通信占格）` : `${v.chip.name} ${m.totalSMs}-SM Allocation (Green = GEMM, Orange/Blue = Comm)`) +
     tiles +
     rightPanel +
     `</svg>`;
@@ -852,7 +860,7 @@ function smContentionInspectorHtml(v) {
     `<h3>${lang === 'zh' ? 'SM 算力与延迟对比' : 'SM share & launch latency'}</h3>` +
     barRow(lang === 'zh' ? 'GEMM 可用 SM' : 'GEMM-available SMs', m.gemmShare, `${m.gemmSMs} SMs (${percent(m.gemmShare, 1)})`, 'now tc', 1) +
     barRow(lang === 'zh' ? '通信占用 SM' : 'Comm-occupied SMs', m.smLossShare, `${m.commSMs} SMs (${percent(m.smLossShare, 1)})`, v.smStrat === 'nccl_sm' ? 'now xbar' : 'now', 1) +
-    barRow(lang === 'zh' ? 'RDMA 启动抖动' : 'RDMA launch jitter', m.launchJitterUs / 24, `~${m.launchJitterUs} µs`, m.launchJitterUs <= 6 ? 'now tc' : '', 1) +
+    barRow(lang === 'zh' ? 'RDMA 抖动 (示意)' : 'RDMA jitter (model)', m.launchJitterUs / 24, `~${m.launchJitterUs} µs`, m.launchJitterUs <= 6 ? 'now tc' : '', 1) +
     `</div>`
   );
 }
@@ -874,11 +882,11 @@ function overlapStageHtml(v) {
   for (let t = 0; t <= maxUs; t += 80) {
     const x = toX(t);
     gridLines +=
-      `<line class="grid-line" x1="${x.toFixed(1)}" y1="30" x2="${x.toFixed(1)}" y2="188"/>` +
-      svgText(x, 206, 'zone mono', `${t} µs`, 'middle');
+      `<line class="grid-line" x1="${x.toFixed(1)}" y1="46" x2="${x.toFixed(1)}" y2="204"/>` +
+      svgText(x, 222, 'zone mono', `${t} µs`, 'middle');
   }
 
-  // Compute lane boxes (y = 44..94)
+  // Compute lane boxes (y = 60..102); add subtle 1px white stroke so zero-gap DualPipe tiles stay crisp
   const compBoxes = m.compBlocks
     .map((b) => {
       const x1 = toX(b.start);
@@ -886,13 +894,13 @@ function overlapStageHtml(v) {
       const cls = b.kind === 'bwd' ? 'ov-bwd' : 'ov-comp';
       const showLbl = w >= 26;
       return (
-        `<rect class="${cls}" x="${x1.toFixed(1)}" y="46" width="${w.toFixed(1)}" height="42" rx="4"/>` +
-        (showLbl ? `<text x="${(x1 + w / 2).toFixed(1)}" y="71" class="mono" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:600">${escapeHtml(b.label)}</text>` : '')
+        `<rect class="${cls}" x="${x1.toFixed(1)}" y="62" width="${w.toFixed(1)}" height="42" rx="4" stroke="#fff" stroke-width="1"/>` +
+        (showLbl ? `<text x="${(x1 + w / 2).toFixed(1)}" y="87" class="mono" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:600">${escapeHtml(b.label)}</text>` : '')
       );
     })
     .join('');
 
-  // Comm lane boxes (y = 118..168)
+  // Comm lane boxes (y = 134..176)
   const commBoxes = m.commBlocks
     .map((b) => {
       const x1 = toX(b.start);
@@ -900,8 +908,8 @@ function overlapStageHtml(v) {
       const cls = b.kind === 'comm_b' ? 'ov-comm-b' : 'ov-comm';
       const showLbl = w >= 26;
       return (
-        `<rect class="${cls}" x="${x1.toFixed(1)}" y="120" width="${w.toFixed(1)}" height="42" rx="4"/>` +
-        (showLbl ? `<text x="${(x1 + w / 2).toFixed(1)}" y="145" class="mono" text-anchor="middle" style="fill:#fff;font-size:10.5px;font-weight:600">${escapeHtml(b.label)}</text>` : '')
+        `<rect class="${cls}" x="${x1.toFixed(1)}" y="136" width="${w.toFixed(1)}" height="42" rx="4" stroke="#fff" stroke-width="1"/>` +
+        (showLbl ? `<text x="${(x1 + w / 2).toFixed(1)}" y="161" class="mono" text-anchor="middle" style="fill:#fff;font-size:10.5px;font-weight:600">${escapeHtml(b.label)}</text>` : '')
       );
     })
     .join('');
@@ -911,20 +919,20 @@ function overlapStageHtml(v) {
   const endLbl = `${num(m.makespanUs, 0)} µs (${num(m.speedup, 2)}×)`;
 
   const svg =
-    `<svg class="ch4-svg ov-timeline" viewBox="0 0 720 228" role="img" aria-label="${lang === 'zh' ? '计算与通信双流重叠时间轴' : 'Compute-Communication Overlap Timeline'}">` +
-    svgText(10, 18, 'zone-bold', lang === 'zh' ? '双流执行时间轴（计算 240 µs + 通信 160 µs；串行基线 = 400 µs）' : 'Two-Stream Timeline (240 µs Compute + 160 µs Comm; Serial = 400 µs)') +
+    `<svg class="ch4-svg ov-timeline" viewBox="0 0 720 242" role="img" aria-label="${lang === 'zh' ? '计算与通信双流重叠时间轴' : 'Compute-Communication Overlap Timeline'}">` +
+    svgText(10, 16, 'zone-bold', lang === 'zh' ? '双流执行时间轴（计算 240 µs + 通信 160 µs；串行基线 = 400 µs）' : 'Two-Stream Timeline (240 µs Compute + 160 µs Comm; Serial = 400 µs)') +
     gridLines +
-    `<rect class="lane-bg" x="${axisX}" y="38" width="${axisW}" height="58" rx="6"/>` +
-    `<rect class="lane-bg" x="${axisX}" y="112" width="${axisW}" height="58" rx="6"/>` +
-    svgText(10, 66, 'zone-bold', lang === 'zh' ? '计算流' : 'Compute') +
-    svgText(10, 82, 'zone mono', 'Stream 0') +
-    svgText(10, 140, 'zone-bold', lang === 'zh' ? '通信流' : 'Comm') +
-    svgText(10, 156, 'zone mono', 'Stream 1') +
+    `<rect class="lane-bg" x="${axisX}" y="54" width="${axisW}" height="58" rx="6"/>` +
+    `<rect class="lane-bg" x="${axisX}" y="128" width="${axisW}" height="58" rx="6"/>` +
+    svgText(10, 82, 'zone-bold', lang === 'zh' ? '计算流' : 'Compute') +
+    svgText(10, 98, 'zone mono', 'Stream 0') +
+    svgText(10, 156, 'zone-bold', lang === 'zh' ? '通信流' : 'Comm') +
+    svgText(10, 172, 'zone mono', 'Stream 1') +
     compBoxes +
     commBoxes +
-    `<line class="ov-serial-mark" x1="${serX.toFixed(1)}" y1="28" x2="${serX.toFixed(1)}" y2="188"/>` +
-    `<line class="ov-end-mark" x1="${endX.toFixed(1)}" y1="28" x2="${endX.toFixed(1)}" y2="188"/>` +
-    svgText(Math.min(endX, 610), 24, 'tag-y', endLbl, 'middle') +
+    `<line class="ov-serial-mark" x1="${serX.toFixed(1)}" y1="46" x2="${serX.toFixed(1)}" y2="204"/>` +
+    `<line class="ov-end-mark" x1="${endX.toFixed(1)}" y1="44" x2="${endX.toFixed(1)}" y2="204"/>` +
+    svgText(Math.min(endX, 628), 38, 'tag-y', endLbl, 'middle') +
     `</svg>`;
 
   return (
@@ -996,22 +1004,22 @@ function pdStageHtml(v) {
       `<rect x="388" y="56" width="268" height="42" rx="5" fill="#a8540c"/>` +
       svgText(522, 81, 'mono', lang === 'zh' ? `在线 Decode 被迫停顿 (ITL 尖峰!)` : `Active Decode stalled (ITL spike!)`, 'middle').replace('class="mono"', 'class="mono" style="fill:#fff;font-size:11px;font-weight:600"');
   } else {
-    const kvLbl = `${num(m.kvGB, 2)} GB ${v.pdKvPrec.toUpperCase()} KV`;
-    const txLbl = `${m.fabric.name[lang]} · ${num(m.kvTransferMs, 2)} ms`;
+    const kvLbl = `${num(m.perGpuKvGB, 2)} GB/${lang === 'zh' ? '卡' : 'GPU'} × 8 (${num(m.kvGB, 2)} GB)`;
+    const txLbl = `8× ${m.fabric.name[lang]} · ${num(m.kvTransferMs, 2)} ms`;
     archSvg =
-      `<rect class="pool-p" x="20" y="16" width="224" height="96" rx="8"/>` +
-      svgText(132, 42, 'zone-bold', lang === 'zh' ? 'Prefill 计算池' : 'Prefill Compute Pool', 'middle') +
-      svgText(132, 66, 'tag-w', lang === 'zh' ? 'Ch1 算力受限 · 跑满 TC' : 'Ch1 Compute-bound · Peak TC', 'middle') +
-      svgText(132, 88, 'zone mono', `${lang === 'zh' ? '计算耗时' : 'Compute'} = ${num(m.prefillComputeMs, 1)} ms`, 'middle') +
-      // Arrow in middle (x = 248..472)
-      `<line class="flow-arrow" x1="252" y1="64" x2="462" y2="64"/>` +
-      `<polygon points="468,64 458,58 458,70" fill="#a8540c"/>` +
+      `<rect class="pool-p" x="20" y="16" width="220" height="96" rx="8"/>` +
+      svgText(130, 42, 'zone-bold', lang === 'zh' ? 'Prefill 计算池 (TP8)' : 'Prefill Compute Pool (TP8)', 'middle') +
+      svgText(130, 66, 'tag-w', lang === 'zh' ? 'Ch1 算力受限 · 跑满 TC' : 'Ch1 Compute-bound · Peak TC', 'middle') +
+      svgText(130, 88, 'zone mono', `${lang === 'zh' ? '线性层估算' : 'Linear est.'} = ${num(m.prefillComputeMs, 1)} ms`, 'middle') +
+      // Arrow in middle (x = 244..476)
+      `<line class="flow-arrow" x1="248" y1="64" x2="466" y2="64"/>` +
+      `<polygon points="472,64 462,58 462,70" fill="#a8540c"/>` +
       svgText(360, 48, 'tag-x', kvLbl, 'middle') +
       svgText(360, 86, 'zone mono', txLbl, 'middle') +
-      `<rect class="pool-d" x="476" y="16" width="224" height="96" rx="8"/>` +
-      svgText(588, 42, 'zone-bold', lang === 'zh' ? 'Decode 带宽池' : 'Decode Bandwidth Pool', 'middle') +
-      svgText(588, 66, 'tag-y', lang === 'zh' ? 'Ch1 HBM 带宽受限 · 零抢占' : 'Ch1 HBM-bound · Isolated', 'middle') +
-      svgText(588, 88, 'tag-y', `P99 ITL = ${num(m.itlP99Ms, 1)} ms`, 'middle');
+      `<rect class="pool-d" x="480" y="16" width="220" height="96" rx="8"/>` +
+      svgText(590, 42, 'zone-bold', lang === 'zh' ? 'Decode 带宽池 (TP8)' : 'Decode Bandwidth Pool (TP8)', 'middle') +
+      svgText(590, 66, 'tag-y', lang === 'zh' ? 'Ch1 HBM 带宽受限 · 零抢占' : 'Ch1 HBM-bound · Isolated', 'middle') +
+      svgText(590, 88, 'tag-y', `P99 ITL = ${num(m.itlP99Ms, 1)} ms`, 'middle');
   }
 
   // Bottom Latency Bars (y = 136..238) with 50 ms ITL SLO marker
@@ -1076,6 +1084,9 @@ function pdStageHtml(v) {
     synthCards.map((c) => `<div class="synth-card ${c.now ? 'now' : ''}"><b>${c.t}</b><span>${c.d}</span></div>`).join('') +
     `</div>`;
 
+  const nvlSpec = CH4_CHIP_SPECS[v.chipId];
+  const nvlBtnLbl = `${nvlSpec.nvlinkGen} (${nvlSpec.domainName} · ${num(nvlSpec.nvlinkUnidirGBs)} GB/s)`;
+
   return (
     `<div class="ch4-card">` +
     `<div class="ch4-head">` +
@@ -1089,11 +1100,11 @@ function pdStageHtml(v) {
       'pdfab',
       lang === 'zh' ? 'KV 传输互连' : 'KV transfer fabric',
       [
-        ['ib_ndr', 'IB NDR (50 GB/s)'],
-        ['ib_xdr', 'IB XDR (100 GB/s)'],
-        ['nvl5', 'NVLink 5 (900 GB/s)'],
+        ['ib_ndr', '8× IB NDR (50 GB/s)'],
+        ['ib_xdr', '8× IB XDR (100 GB/s)'],
+        ['nvlink', nvlBtnLbl],
       ],
-      v.pdFabric,
+      m.fabricId,
     ) +
     `</div>` +
     svg +
@@ -1105,19 +1116,24 @@ function pdStageHtml(v) {
 function pdInspectorHtml(v) {
   const m = pdMetrics(v.chipId, v.pdMode, v.pdSeqK, v.pdKvPrec, v.pdFabric);
   const sloBadge = `<span class="pill-badge ${m.sloViolated ? 'warn' : ''}">${m.sloViolated ? ui('sloFail') : ui('sloPass')}</span>`;
+  const colocatedDesc = m.sloViolated
+    ? lang === 'zh'
+      ? `混部同卡虽省了跨池 KV 搬运（0 ms），但 1 条 ${m.seqK}K Prefill 会把在线 Decode 从 ${num(m.baseItlMs, 1)} ms 顶到 <b>${num(m.itlP99Ms, 1)} ms</b>（超过 ${m.itlSloMs} ms SLO；即使启用分块 Prefill 仍有尾延迟抖动）。`
+      : `Colocated avoids KV transfer (0 ms), but a single ${m.seqK}K Prefill spikes active Decode from ${num(m.baseItlMs, 1)} ms to <b>${num(m.itlP99Ms, 1)} ms</b> (breaching the ${m.itlSloMs} ms SLO).`
+    : lang === 'zh'
+      ? `混部同卡在短上下文 ${m.seqK}K 下暂未击穿 ${m.itlSloMs} ms SLO，但并发 Prefill 仍把 Decode 延迟从 ${num(m.baseItlMs, 1)} ms 拉高到 <b>${num(m.itlP99Ms, 1)} ms</b>——切到 32K/64K 即可看到 SLO 击穿！`
+      : `At short ${m.seqK}K context, Colocated stays under the ${m.itlSloMs} ms SLO, but concurrent Prefill still spikes Decode from ${num(m.baseItlMs, 1)} ms to <b>${num(m.itlP99Ms, 1)} ms</b>—raise context to 32K/64K to breach SLO!`;
+
+  const disaggDesc =
+    lang === 'zh'
+      ? `TP8 下每卡并行经独立链路发 1/8 分片（${num(m.perGpuKvGB, 2)} GB ÷ ${num(m.fabric.unidirGBs)} GB/s = <b>${num(m.kvTransferMs, 2)} ms</b>；8 路合计 ${num(m.aggUnidirGBs)} GB/s；FP16: ${num(m.fp16TransferMs, 2)} ms → FP8: ${num(m.fp8TransferMs, 2)} ms）。`
+      : `Each TP8 GPU ships its 1/8 shard in parallel (${num(m.perGpuKvGB, 2)} GB ÷ ${num(m.fabric.unidirGBs)} GB/s = <b>${num(m.kvTransferMs, 2)} ms</b>; ${num(m.aggUnidirGBs)} GB/s across 8 rails; FP16: ${num(m.fp16TransferMs, 2)} ms → FP8: ${num(m.fp8TransferMs, 2)} ms).`;
+
   return (
     `<div class="calc">` +
     `<div class="formula-row"><p class="verdict"><b class="${m.sloViolated ? 'x' : 'y'}">${num(m.itlP99Ms, 1)} ms</b><small>P99 ITL</small></p>${sloBadge}</div>` +
-    `<p class="budget mono">KV = 2×80×8×128×${m.bpe}B × ${num(m.seqLen)} = <b>${num(m.kvGB, 2)} GB</b></p>` +
-    `<p class="budget">${
-      v.pdMode === 'colocated'
-        ? lang === 'zh'
-          ? `混部同卡虽然省了跨池 KV 搬运（0 ms），但 1 条 ${m.seqK}K Prefill 会把在线 Decode 卡顿到 ${num(m.itlP99Ms, 1)} ms（即使启用分块 Prefill 仍存在尾延迟抖动）。`
-          : `Colocated avoids KV transfer (0 ms), but a single ${m.seqK}K Prefill spikes active Decode to ${num(m.itlP99Ms, 1)} ms (even chunked prefill leaves tail-latency interference).`
-        : lang === 'zh'
-          ? `PD 分离把 KV 传给 Decode 池耗时 <b>${num(m.kvTransferMs, 2)} ms</b>（FP16: ${num(m.fp16TransferMs, 2)} ms → FP8: ${num(m.fp8TransferMs, 2)} ms）；切到 NVLink 5 NVL72 可压到毫秒甚至亚毫秒级！`
-          : `PD Disaggregation ships KV in <b>${num(m.kvTransferMs, 2)} ms</b> (FP16: ${num(m.fp16TransferMs, 2)} ms → FP8: ${num(m.fp8TransferMs, 2)} ms); NVLink 5 NVL72 pushes it to milliseconds or sub-millisecond!`
-    }</p>` +
+    `<p class="budget mono">KV = ${num(m.kvGB, 2)} GB (${num(m.perGpuKvGB, 2)} GB/GPU × 8) · ${num(m.aggUnidirGBs)} GB/s</p>` +
+    `<p class="budget">${v.pdMode === 'colocated' ? colocatedDesc : disaggDesc}</p>` +
     `</div>` +
     `<div class="bars">` +
     `<h3>${lang === 'zh' ? '关键指标对比' : 'Key serving metrics'}</h3>` +
